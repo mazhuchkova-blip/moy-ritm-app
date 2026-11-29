@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#66735A"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Мой ритм</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Manrope:wght@400;600;700&family=Marck+Script&display=swap">
+<style>
+:root{--bg:#66735A;--deep:#4A5740;--card:#EAE3D2;--ink:#3A4231;--pink:#E2A2B3}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:#F1EBDD;font:400 17px/1.45 Manrope,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+#app{max-width:640px;margin:auto;padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 190px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.logo{font:700 22px 'Cormorant Garamond',Georgia,serif;letter-spacing:.2em;text-transform:uppercase}
+h1{font:700 clamp(44px,13vw,64px)/1 'Cormorant Garamond',Georgia,serif;margin:18px 0 6px}
+h2{font:700 12px Manrope,sans-serif;letter-spacing:.3em;text-transform:uppercase;margin:26px 0 4px}
+.eb{letter-spacing:.12em;text-transform:uppercase;font-size:13px;margin:22px 0 0}
+.clock{font:500 clamp(84px,26vw,128px)/1 'Cormorant Garamond',Georgia,serif}
+.sc{font:400 30px 'Marck Script',cursive;margin:0 0 14px}
+.em,.rv{opacity:.8;font-size:15px}
+.card{background:var(--card);color:var(--ink);border-radius:24px;padding:14px;display:flex;gap:14px;align-items:center;margin:10px 0}
+.card.imp{background:var(--deep);color:#F1EBDD;outline:2px solid var(--pink)}
+.card.dn{opacity:.55}.card.dn b{text-decoration:line-through}
+.card.col{display:block}
+.ic{width:48px;height:48px;border-radius:50%;background:var(--deep);color:var(--card);display:grid;place-items:center;font-size:21px;flex:none;border:0;cursor:pointer}
+.imp .ic{background:var(--card);color:var(--deep)}
+.ct{flex:1;min-width:0}.ct b{display:block;font-size:14px;letter-spacing:.07em;text-transform:uppercase}.ct small{display:block;opacity:.72;font-size:14px}
+.hr{font-size:22px;color:var(--pink)}
+.btn{background:var(--card);color:var(--ink);border:0;border-radius:999px;padding:13px 20px;font:700 14px Manrope,sans-serif;cursor:pointer}
+.btn.d{background:var(--deep);color:#F1EBDD;outline:1px solid var(--card)}
+.btn.on{background:var(--pink)}
+.act,.row,.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.row input{flex:1}
+input,select,textarea{width:100%;background:#F6F1E5;color:var(--ink);border:0;border-radius:16px;padding:13px;font:16px Manrope,sans-serif}
+.fl{display:block;margin:12px 0 4px;font-size:12px;letter-spacing:.2em;text-transform:uppercase}
+.er,#sm{color:#FFD9E2;min-height:1.2em}
+.bar{height:10px;border-radius:9px;background:rgba(58,66,49,.2);margin-top:8px}.bar i{display:block;height:100%;border-radius:9px;background:var(--deep)}
+.mic{position:fixed;right:18px;bottom:calc(86px + env(safe-area-inset-bottom,0px));width:66px;height:66px;border-radius:50%;background:var(--card);color:var(--deep);font-size:28px;border:0;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--deep);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:4}
+nav button{flex:1;max-width:120px;background:none;border:0;color:#F1EBDD;opacity:.7;font:600 11px Manrope,sans-serif;padding:6px 0;cursor:pointer}
+nav button b{display:block;font-size:22px;font-weight:400}nav button.on{opacity:1;color:var(--pink)}
+#ov{position:fixed;inset:0;background:rgba(36,42,30,.72);display:flex;align-items:flex-end;justify-content:center;z-index:9}
+#ov[hidden]{display:none}
+.dl{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.mh{display:flex;justify-content:space-between;align-items:center;text-transform:capitalize;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:12px 0}.grid em{font-style:normal;text-align:center;font-size:12px;opacity:.8}
+.c{aspect-ratio:1;border:1px solid rgba(241,235,221,.3);border-radius:14px;background:none;color:#F1EBDD;font:600 15px Manrope,sans-serif;position:relative}
+.c.w{background:var(--deep)}.c.t{outline:2px solid var(--pink)}.c.s{background:var(--card);color:var(--ink)}
+.c b{position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--pink)}
+.key{display:inline-block;width:14px;height:14px;border-radius:5px;background:var(--deep);margin-right:6px;vertical-align:-2px}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+</style></head>
+<body><div id="app"><div class="top"><span class="logo">Мой ритм</span><button class="ic" onclick="srch()" aria-label="Поиск">⌕</button></div><main id="m"></main></div>
+<button class="mic" onclick="mic()" aria-label="Голосовой ввод">🎤︎</button><nav id="nv"></nav><div id="ov" hidden onclick="if(event.target===this)cl()"></div>
+<script>
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TD=()=>ymd(new Date()),U=ds=>{const p=ds.split('-');return Date.UTC(p[0],p[1]-1,p[2])};
+const fd=ds=>ds?ds.split('-').reverse().slice(0,2).join('.'):'';
+const fdl=ds=>new Date(ds+'T00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+const dif=(a,b)=>Math.round((U(a)-U(b))/864e5);
+const CATS=['Работа','Фриланс','Личное','Дом','Здоровье','Контент'];
+const T={
+task:{n:'Задача',ic:'✓',f:[['title','Название','t'],['desc','Описание','a'],['date','Дата','d'],['time','Время','tm'],['dur','Длительность, минут','n'],['prio','Приоритет','s',['обычный','важный','главный']],['status','Статус','s',['к выполнению','в работе','готово']],['cat','Категория','s',CATS],['project','Проект','p']]},
+project:{n:'Проект',ic:'▣',f:[['title','Название','t'],['desc','Описание','a']]},
+content:{n:'Контент',ic:'✎',f:[['title','Тема','t'],['plat','Площадка','s',['Instagram','Telegram','YouTube']],['status','Статус','s',['Идея','В работе','Запланировано','Опубликовано']],['date','Плановая дата','d'],['note','Заметка или ссылка','a']]},
+goal:{n:'Цель',ic:'★',f:[['title','Цель','t'],['kind','Вид','s',['обычная','финансовая (фриланс)']],['target','Плановая сумма или значение','n'],['cur','Сейчас','n'],['note','Заметка','a']]},
+idea:{n:'Идея',ic:'✦',f:[['title','Идея','t'],['note','Заметка','a']]},
+pers:{n:'Личное',ic:'♡',f:[['title','Название','t'],['cat','Категория','s',['Личное','Покупки','Дом']],['date','Дата (можно без даты)','d']]},
+date:{n:'Важная дата',ic:'❋',f:[['title','Событие','t'],['date','Дата','d'],['rep','Повтор','s',['разово','ежегодно']]]},
+inbox:{n:'Входящее',ic:'⇩',f:[['title','Запись или ссылка','t'],['note','Заметка','a']]}};
+const DEF={start:TD(),on:2,off:2,from:'09:00',to:'18:00',free:4,sport:1,mor:'08:00',eveOff:'21:00',eveWork:'21:00'};
+const SF=[['start','Первый рабочий день цикла','date'],['on','Рабочих дней подряд','number'],['off','Выходных подряд','number'],['from','Начало рабочего дня','time'],['to','Конец рабочего дня','time'],['free','Фриланс в выходной, часов','number'],['sport','Спорт, часов','number'],['mor','Утренний обзор','time'],['eveOff','Вечерний обзор в выходной','time'],['eveWork','Вечерний обзор в рабочий день','time']];
+const NAV=[['day','Мой день','☀︎'],['cal','Календарь','▦'],['tasks','Задачи','✓'],['inbox','Входящие','⇩'],['more','Ещё','⋯']];
+const MORE=[['content','Контент','✎'],['goals','Цели','★'],['ideas','Идеи','✦'],['pers','Личное','♡'],['dates','Важные даты','❋'],['set','Настройки','⚙︎']];
+let db,R=[],C={},V='day',FP='',FC='',PS='Личное',SEL=TD(),MO=new Date(),YES;MO.setDate(1);
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('moy-ritm-claude-pages',1);r.onupgradeneeded=()=>{r.result.createObjectStore('rec',{keyPath:'id'});r.result.createObjectStore('set',{keyPath:'k'})};r.onsuccess=()=>{db=r.result;ok()};r.onerror=()=>no(r.error)});
+const st=(s,m)=>db.transaction(s,m).objectStore(s);
+const rq=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const ld=async()=>{R=await rq(st('rec').getAll())};
+async function saveRec(r){r.id=r.id||'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);r.upd=Date.now();await rq(st('rec','readwrite').put(r));await ld();render()}
+async function delRec(id){await rq(st('rec','readwrite').delete(id));await ld();render()}
+async function saveCfg(){for(const k in C)await rq(st('set','readwrite').put({k,v:C[k]}))}
+const isWork=ds=>{const L=+C.on+ +C.off,n=dif(ds,C.start);return(((n%L)+L)%L)<+C.on};
+const nxt=r=>{if(r.rep==='ежегодно'){const y=new Date().getFullYear();let d=y+r.date.slice(4);if(d<TD())d=(y+1)+r.date.slice(4);return d}return r.date};
+const onDay=ds=>R.filter(r=>r.type!=='project'&&r.date&&(r.date===ds||(r.type==='date'&&r.rep==='ежегодно'&&r.date.slice(5)===ds.slice(5))));
+function card(r){const t=T[r.type],chk=r.type==='task'||r.type==='pers',dn=r.status==='готово'||r.done===true,imp=r.prio==='главный'||r.prio==='важный';
+let sub=[r.time,fd(r.date),r.cat,r.plat,r.type==='content'&&r.status].filter(Boolean).join(' · ');
+if(r.type==='date'&&r.date){const n=dif(nxt(r),TD());sub=fd(r.date)+(r.rep==='ежегодно'?' · ежегодно':'')+' · '+(n<0?'прошло':n===0?'сегодня':'через '+n+' дн.')}
+return `<div class="card${imp?' imp':''}${dn?' dn':''}">${chk?`<button class="ic" onclick="tgl('${r.id}')" aria-label="Отметить">${dn?'✓':''}</button>`:`<div class="ic">${t.ic}</div>`}<div class="ct" onclick="edit('${r.id}')"><b>${esc(r.title)}</b><small>${esc(sub)}</small></div><span class="hr">${r.prio==='главный'?'★':r.prio==='важный'?'♥':''}</span></div>`}
+async function tgl(id){const r={...R.find(x=>x.id===id)};if(r.type==='task')r.status=r.status==='готово'?'к выполнению':'готово';else r.done=!r.done;await saveRec(r)}
+const DFL={task:{prio:'обычный',status:'к выполнению',cat:'Личное'},content:{plat:'Instagram',status:'Идея'},pers:{cat:'Личное'},date:{rep:'разово'}};
+function fld(k,kd,o,v){v=v??'';const id='f_'+k;
+if(kd==='a')return `<textarea id="${id}" rows="3">${esc(v)}</textarea>`;
+if(kd==='s')return `<select id="${id}">${o.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('')}</select>`;
+if(kd==='p')return `<select id="${id}"><option value="">без проекта</option>${R.filter(x=>x.type==='project').map(p=>`<option value="${p.id}"${p.id===v?' selected':''}>${esc(p.title)}</option>`).join('')}</select>`;
+return `<input id="${id}" type="${{t:'text',d:'date',tm:'time',n:'number'}[kd]}" value="${esc(v)}"${kd==='n'?' inputmode="decimal" step="any"':''}>`}
+function form(type,r={}){const t=T[type];dlg(`<h2>${r.id?'Изменить':'Добавить'}: ${t.n}</h2>`+t.f.map(([k,l,kd,o])=>`<label class="fl" for="f_${k}">${l}</label>`+fld(k,kd,o,r[k])).join('')+`<p class="er" id="er"></p><div class="act"><button class="btn d" onclick="sv('${type}','${r.id||''}')">Сохранить</button>${r.id?`<button class="btn" onclick="rmv('${r.id}')">Удалить</button>`:''}<button class="btn" onclick="cl()">Закрыть</button></div>`)}
+const edit=id=>{const r=R.find(x=>x.id===id);form(r.type,r)};
+async function sv(type,id){const o=id?{...R.find(x=>x.id===id)}:{type};for(const[k,,kd]of T[type].f){const v=$('#f_'+k).value;o[k]=kd==='n'?(v===''?'':+v):v}
+if(!String(o.title).trim()){$('#er').textContent='Введите название.';return}cl();await saveRec(o)}
+const rmv=id=>ask('Удалить запись? Это действие нельзя отменить.',()=>delRec(id));
+function dlg(h){$('#ov').innerHTML=`<div class="dl">${h}</div>`;$('#ov').hidden=false}
+const cl=()=>{$('#ov').hidden=true;$('#ov').innerHTML=''};
+function ask(t,fn){YES=fn;dlg(`<p>${t}</p><div class="act"><button class="btn d" onclick="cl();YES()">Да</button><button class="btn" onclick="cl()">Нет</button></div>`)}
+const msg=t=>{const e=$('#sm');if(e)e.textContent=t};
+const mk=(type,title,extra={})=>saveRec({type,title,...DFL[type],...extra});
+const qadd=()=>{const v=$('#qa').value.trim();if(v)mk('task',v,{date:TD()})};
+const qp=()=>{const v=$('#qa').value.trim();if(v)mk('pers',v,{cat:PS})};
+const qi=()=>{const v=$('#qa').value.trim();if(v)mk('inbox',v)};
+async function conv(id,to,del){const r=R.find(x=>x.id===id);const n={type:to,title:r.title,...DFL[to]};const nt=r.note||r.desc||'';if(nt)n[to==='task'?'desc':'note']=nt;if(del)await rq(st('rec','readwrite').delete(id));await saveRec(n)}
+const bar=(arr,cur,fn)=>`<div class="chips">${arr.map(([v,l])=>`<button class="btn${v===cur?' on':''}" onclick="${fn}('${v}')">${l}</button>`).join('')}</div>`;
+const VW={
+day(){const ds=TD(),w=isWork(ds),L=R.filter(r=>(r.type==='task'||r.type==='pers')&&r.date===ds&&r.cat!=='Покупки'||0),mn=L.find(r=>r.prio==='главный'&&r.status!=='готово');
+const soon=R.filter(r=>r.type==='date'&&r.date&&dif(nxt(r),ds)>=0&&dif(nxt(r),ds)<=30).sort((a,b)=>dif(nxt(a),ds)-dif(nxt(b),ds)).concat(R.filter(r=>r.type==='task'&&r.date>ds&&dif(r.date,ds)<=7&&r.status!=='готово')).slice(0,5);
+return `<p class="eb">${new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p><div class="clock" id="clk">${new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</div><p class="sc">мой ритм</p><div class="card"><div class="ic">${w?'▣':'☾'}</div><div class="ct"><b>${w?'Рабочий день':'Выходной'}</b><small>${w?C.from+'–'+C.to:'фриланс до '+C.free+' ч · спорт '+C.sport+' ч'}</small></div></div><p class="rv">Обзор: утром ${C.mor} · вечером ${w?C.eveWork:C.eveOff}</p>${mn?`<h2>Главный приоритет</h2>${card(mn)}`:''}<h2>Сегодня</h2><div class="row"><input id="qa" placeholder="Новая задача на сегодня"><button class="btn d" onclick="qadd()">＋</button></div>${L.map(card).join('')||'<p class="em">На сегодня задач нет.</p>'}<h2>Ближайшее</h2>${soon.map(card).join('')||'<p class="em">Ближайших событий нет.</p>'}`},
+cal(){const y=MO.getFullYear(),m=MO.getMonth(),off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();let c='<i></i>'.repeat(off);
+for(let i=1;i<=n;i++){const ds=`${y}-${pad(m+1)}-${pad(i)}`;c+=`<button class="c${isWork(ds)?' w':''}${ds===TD()?' t':''}${ds===SEL?' s':''}" onclick="SEL='${ds}';render()">${i}${onDay(ds).length?'<b></b>':''}</button>`}
+return `<h1>Календарь</h1><div class="mh"><button class="btn" onclick="mo(-1)" aria-label="Назад">←</button><span>${MO.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})}</span><button class="btn" onclick="mo(1)" aria-label="Вперёд">→</button></div><div class="grid">${'пн вт ср чт пт сб вс'.split(' ').map(x=>`<em>${x}</em>`).join('')}${c}</div><p class="em"><span class="key"></span>рабочие дни по графику</p><h2>${fdl(SEL)} — ${isWork(SEL)?'рабочий день':'выходной'}</h2>${onDay(SEL).map(card).join('')||'<p class="em">В этот день записей нет. Чтобы перенести задачу, откройте её и смените дату.</p>'}<div class="act"><button class="btn d" onclick="form('task',{...DFL.task,date:SEL})">＋ Задача</button><button class="btn" onclick="form('date',{date:SEL,rep:'разово'})">＋ Важная дата</button></div>`},
+tasks(){const P=R.filter(r=>r.type==='project'),L=R.filter(r=>r.type==='task'&&(FP===''||r.project===FP||(FP==='-'&&!r.project))).sort((a,b)=>((a.status==='готово')-(b.status==='готово'))||((a.date||'9')<(b.date||'9')?-1:1));
+return `<h1>Задачи</h1>${bar([['','Все'],['-','Без проекта'],...P.map(p=>[p.id,esc(p.title)])],FP,'fp')}<div class="act"><button class="btn d" onclick="form('task',{...DFL.task,project:FP&&FP!=='-'?FP:''})">＋ Задача</button><button class="btn" onclick="form('project')">＋ Проект</button>${FP&&FP!=='-'?`<button class="btn" onclick="edit(FP)">Изменить проект</button>`:''}</div>${L.map(card).join('')||'<p class="em">Задач пока нет.</p>'}`},
+content(){const L=R.filter(r=>r.type==='content'&&(!FC||r.plat===FC)).sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1);
+return `<h1>Контент</h1>${bar([['','Все'],['Instagram','Instagram'],['Telegram','Telegram'],['YouTube','YouTube']],FC,'fc')}<div class="act"><button class="btn d" onclick="form('content',{...DFL.content,plat:FC||'Instagram'})">＋ Запись</button></div>${L.map(card).join('')||'<p class="em">Записей нет.</p>'}`},
+goals(){return `<h1>Цели</h1><div class="act"><button class="btn d" onclick="form('goal',{kind:'обычная'})">＋ Цель</button><button class="btn" onclick="form('goal',{kind:'финансовая (фриланс)',title:'Доход с фриланса'})">＋ Финансовая цель</button></div>`+(R.filter(r=>r.type==='goal').map(g=>{const p=g.target>0?Math.min(100,Math.round(100*(+g.cur||0)/g.target)):0;return `<div class="card col" onclick="edit('${g.id}')"><div class="ct"><b>${esc(g.title)}</b><small>${g.kind[0]==='ф'?'Фриланс · ':''}${g.cur||0} из ${g.target||'—'}${g.target?' · '+p+'%':''}</small></div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join('')||'<p class="em">Целей пока нет. Сумму финансовой цели вы задаёте сами.</p>')},
+ideas(){return `<h1>Идеи</h1><div class="row"><input id="qa" placeholder="Быстро записать идею"><button class="btn d" onclick="mk('idea',$('#qa').value.trim()||'Идея')">＋</button></div>`+(R.filter(r=>r.type==='idea').map(r=>card(r)+`<div class="act"><button class="btn" onclick="conv('${r.id}','task')">→ в задачу</button><button class="btn" onclick="conv('${r.id}','content')">→ в контент</button></div>`).join('')||'<p class="em">Идей пока нет.</p>')},
+pers(){const L=R.filter(r=>r.type==='pers'&&r.cat===PS).sort((a,b)=>(a.done===true)-(b.done===true));
+return `<h1>Личное</h1>${bar([['Личное','Личное'],['Покупки','Покупки'],['Дом','Домашние дела']],PS,'ps')}<div class="row"><input id="qa" placeholder="${PS==='Покупки'?'Добавить в список покупок':'Новая запись'}"><button class="btn d" onclick="qp()">＋</button></div>${L.map(card).join('')||'<p class="em">Пока пусто. Дату можно не указывать.</p>'}`},
+dates(){const L=R.filter(r=>r.type==='date'&&r.date).sort((a,b)=>(nxt(a)<nxt(b))?-1:1);return `<h1>Важные даты</h1><div class="act"><button class="btn d" onclick="form('date',{rep:'ежегодно'})">＋ Дата</button></div>${L.map(card).join('')||'<p class="em">Дней рождения и годовщин пока нет.</p>'}`},
+inbox(){return `<h1>Входящие</h1><div class="row"><input id="qa" placeholder="Заметка, ссылка или идея"><button class="btn d" onclick="qi()">＋</button></div>`+(R.filter(r=>r.type==='inbox').map(r=>card(r)+`<div class="act"><button class="btn" onclick="conv('${r.id}','task',1)">в задачу</button><button class="btn" onclick="conv('${r.id}','idea',1)">в идеи</button><button class="btn" onclick="conv('${r.id}','content',1)">в контент</button><button class="btn" onclick="conv('${r.id}','pers',1)">в личное</button></div>`).join('')||'<p class="em">Входящих нет. Сюда можно сохранить всё без сортировки.</p>')},
+more(){return `<h1>Ещё</h1>`+MORE.map(([id,l,ic])=>`<div class="card" onclick="go('${id}')"><div class="ic">${ic}</div><div class="ct"><b>${l}</b></div></div>`).join('')},
+set(){return `<h1>Настройки</h1>`+SF.map(([k,l,t])=>`<label class="fl" for="s_${k}">${l}</label><input id="s_${k}" type="${t}" value="${esc(C[k])}"${t==='number'?' step="any" inputmode="decimal"':''}>`).join('')+`<div class="act"><button class="btn d" onclick="ssv()">Сохранить настройки</button></div><p id="sm"></p>
+<h2>Резервная копия</h2><div class="act"><button class="btn d" onclick="exp()">Экспорт в JSON</button><label class="btn">Импорт из JSON<input type="file" accept=".json,application/json" hidden onchange="imp(this.files[0])"></label></div>
+<h2>Пакет от Codex или ИИ</h2><p class="em">Попросите: «Сформируй пакет ritm-pack/1 с моими задачами». Вставьте результат, проверьте список и подтвердите. Пакет только добавляет новые записи, повторная загрузка не создаёт дубли.</p><textarea id="pk" rows="5" placeholder="Вставьте JSON-пакет"></textarea><div class="act"><button class="btn d" onclick="pv()">Проверить</button><button class="btn" onclick="$('#pk').value=PEX">Вставить пример</button></div><div id="pv"></div>
+<h2>Синхронизация</h2><p class="em">Появится отдельным этапом. Пока переносите данные через экспорт и импорт.</p>`}};
+VW.goals=VW.goals;
+const go=v=>{V=v;render();scrollTo(0,0)},mo=n=>{MO=new Date(MO.getFullYear(),MO.getMonth()+n,1);render()};
+const fp=v=>{FP=v;render()},fc=v=>{FC=v;render()},ps=v=>{PS=v;render()};
+function render(){$('#m').innerHTML=VW[V]();const A=NAV.map(n=>n[0]);$('#nv').innerHTML=NAV.map(([id,l,ic])=>`<button class="${(V===id||(id==='more'&&!A.includes(V)))?'on':''}" onclick="go('${id}')"><b>${ic}</b>${l}</button>`).join('')}
+async function ssv(){const n={};for(const[k,l,t]of SF){const v=$('#s_'+k).value;if(!v||(t==='number'&&(!(+v>0)||((k==='on'||k==='off')&&!Number.isInteger(+v)))))return msg('Проверьте поле: '+l);n[k]=t==='number'?+v:v}Object.assign(C,n);await saveCfg();msg('Настройки сохранены.')}
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'ritm',v:1,at:new Date().toISOString(),cfg:C,recs:R},null,1)],{type:'application/json'}));a.download='moy-ritm-'+TD()+'.json';a.click();msg('Копия сохранена в загрузки.')}
+const safeKey=v=>typeof v==='string'&&/^[a-zA-Z0-9_:-]{1,200}$/.test(v);
+const safeDay=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
+const safeTime=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+function chk(d){
+  if(!d||d.app!=='ritm'||d.v!==1||!Array.isArray(d.recs))return 'Неверная структура или версия схемы.';
+  const broken=d.recs.some(r=>!r||!safeKey(r.id)||!Object.hasOwn(T,r.type)||typeof r.title!=='string'||(r.date&&!safeDay(r.date))||(r.time&&!safeTime(r.time))||T[r.type].f.some(([key,,kind])=>kind==='n'&&r[key]!==undefined&&r[key]!==''&&!Number.isFinite(r[key]))||(r.type==='goal'&&typeof r.kind!=='string'));
+  if(broken)return 'В файле есть повреждённая запись.';
+  if(d.cfg!==undefined&&(!d.cfg||typeof d.cfg!=='object'||Array.isArray(d.cfg)||Object.entries(d.cfg).some(([key,v])=>{
+    const item=SF.find(([name])=>name===key);
+    return !item||(item[2]==='date'?!safeDay(v):item[2]==='time'?!safeTime(v):!Number.isFinite(v)||v<=0||(['on','off'].includes(key)&&!Number.isInteger(v)));
+  })))return 'В файле есть повреждённая настройка.';
+  return '';
+}
+function imp(f){if(!f)return;const fr=new FileReader();fr.onload=()=>{let d;try{d=JSON.parse(fr.result)}catch(e){return msg('Файл не читается. Данные не изменены.')}const e=chk(d);if(e)return msg(e+' Данные не изменены.');
+ask(`Файл корректен: ${d.recs.length} записей. Импорт ЗАМЕНИТ все текущие данные (${R.length} записей). Продолжить?`,async()=>{await rq(st('rec','readwrite').clear());for(const r of d.recs)await rq(st('rec','readwrite').put(r));if(d.cfg)Object.assign(C,d.cfg);await saveCfg();await ld();render();msg('Данные восстановлены.')})};fr.readAsText(f)}
+const PEX=JSON.stringify({schema:'ritm-pack/1',id:'primer-1',items:[{key:'a',type:'task',title:'Подготовить пост для Telegram',date:'2026-12-02',prio:'важный',cat:'Контент'},{key:'b',type:'idea',title:'Ролик про личное приложение с ИИ'}]},null,1);
+const PT=['task','idea','content','pers','date','inbox'];
+function pk(txt){let d;try{d=JSON.parse(txt)}catch(e){return{e:'Не удалось прочитать JSON.'}}
+if(!d||d.schema!=='ritm-pack/1'||!safeKey(d.id)||!Array.isArray(d.items))return{e:'Неверный формат: нужны schema «ritm-pack/1», id и items.'};
+if(d.items.length>100||txt.length>100000)return{e:'Пакет слишком большой (до 100 записей).'};
+const ids=new Set(R.map(r=>r.id)),ok=[];let sk=0;
+for(const[i,x]of d.items.entries()){if(!x||!PT.includes(x.type)||typeof x.title!=='string'||!x.title.trim()||x.title.length>200||(x.date&&!/^\d{4}-\d{2}-\d{2}$/.test(x.date)))return{e:'Запись №'+(i+1)+' с ошибкой (тип, название или дата).'};
+const id='pk:'+d.id+':'+(x.key??i);if(!safeKey(id))return{e:'Недопустимый идентификатор записи №'+(i+1)+'.'};if(ids.has(id)||ok.some(o=>o.id===id)){sk++;continue}
+const r={id,type:x.type,...DFL[x.type]};for(const[k,,kd,o]of T[x.type].f){if(kd==='p'||x[k]===undefined||typeof x[k]==='object')continue;let v=String(x[k]).slice(0,1000);if(kd==='s'&&!o.includes(v))continue;r[k]=kd==='n'?(+v||''):v}r.title=x.title.trim();ok.push(r)}
+return{ok,sk}}
+let PK;function pv(){const p=pk($('#pk').value);PK=p.ok;$('#pv').innerHTML=p.e?`<p class="er">${p.e}</p>`:`<p>К добавлению: ${p.ok.length}. Уже есть: ${p.sk}.</p>${p.ok.map(r=>`<p class="em">${T[r.type].n}: ${esc(r.title)} ${fd(r.date)}</p>`).join('')}${p.ok.length?'<button class="btn d" onclick="padd()">Добавить в приложение</button>':''}`}
+async function padd(){for(const r of PK){r.upd=Date.now();await rq(st('rec','readwrite').put(r))}await ld();render();msg('Добавлено: '+PK.length)}
+function srch(){dlg('<input id="sq" placeholder="Поиск по всем разделам" oninput="sr()"><div id="sres"></div><div class="act"><button class="btn" onclick="cl()">Закрыть</button></div>');$('#sq').focus()}
+function sr(){const q=$('#sq').value.trim().toLowerCase();$('#sres').innerHTML=q?(R.filter(r=>JSON.stringify([r.title,r.desc,r.note,r.cat,r.plat]).toLowerCase().includes(q)).slice(0,40).map(r=>`<div class="card" onclick="cl();edit('${r.id}')"><div class="ic">${T[r.type].ic}</div><div class="ct"><b>${esc(r.title)}</b><small>${T[r.type].n}</small></div></div>`).join('')||'<p class="em">Ничего не найдено.</p>'):''}
+function mic(){dlg(`<h2>Быстрый ввод</h2><textarea id="mt" rows="4" placeholder="Говорите или печатайте"></textarea><label class="fl" for="mk">Сохранить как</label><select id="mk"><option value="inbox">Входящее</option><option value="task">Задача на сегодня</option><option value="idea">Идея</option><option value="buy">Покупка</option></select><p class="em" id="ms"></p><div class="act"><button class="btn d" id="mg">● Говорить</button><button class="btn" onclick="msv()">Сохранить</button><button class="btn" onclick="cl()">Закрыть</button></div>`);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;$('#mg').onclick=()=>{if(!SR){$('#ms').textContent='Диктовка в браузере недоступна. Нажмите на поле и используйте диктовку клавиатуры: на MacBook клавиша микрофона, на телефоне значок на клавиатуре.';return}
+const r=new SR();r.lang='ru-RU';r.onresult=e=>{const t=$('#mt');t.value+=(t.value?' ':'')+e.results[0][0].transcript};r.onerror=()=>{$('#ms').textContent='Не удалось распознать. Введите текст вручную.'};r.onend=()=>{$('#mg').textContent='● Говорить'};try{r.start();$('#mg').textContent='Слушаю…'}catch(e){}}}
+function msv(){const v=$('#mt').value.trim(),k=$('#mk').value;if(!v){$('#ms').textContent='Сначала введите текст.';return}cl();k==='task'?mk('task',v,{date:TD()}):k==='buy'?mk('pers',v,{cat:'Покупки'}):mk(k,v)}
+setInterval(()=>{const c=$('#clk');if(c)c.textContent=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})},20000);
+(async()=>{try{await idb();const s=await rq(st('set').getAll());C={...DEF,...Object.fromEntries(s.map(x=>[x.k,x.v]))};await ld();render()}catch(e){$('#m').innerHTML='<h1>Нет хранилища</h1><p>Браузер не даёт сохранять данные (возможно, приватный режим). Откройте приложение в обычном окне.</p>'}
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
+</script></body></html>

@@ -33,7 +33,7 @@ h2{font:700 12px Manrope,sans-serif;letter-spacing:.3em;text-transform:uppercase
 .row input{flex:1}
 input,select,textarea{width:100%;background:#F6F1E5;color:var(--ink);border:0;border-radius:16px;padding:13px;font:16px Manrope,sans-serif}
 .fl{display:block;margin:12px 0 4px;font-size:12px;letter-spacing:.2em;text-transform:uppercase}
-.er,#sm{color:#FFD9E2;min-height:1.2em}
+.er,#sm{color:#FFD9E2;min-height:1.2em}#quick-error:empty{height:0;min-height:0}
 .bar{height:10px;border-radius:9px;background:rgba(58,66,49,.2);margin-top:8px}.bar i{display:block;height:100%;border-radius:9px;background:var(--deep)}
 .mic{position:fixed;right:18px;bottom:calc(86px + env(safe-area-inset-bottom,0px));width:66px;height:66px;border-radius:50%;background:var(--card);color:var(--deep);font-size:28px;border:0;box-shadow:0 6px 18px rgba(0,0,0,.3);z-index:5}
 nav{position:fixed;left:0;right:0;bottom:0;background:var(--deep);display:flex;justify-content:center;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));z-index:4}
@@ -97,25 +97,50 @@ if(kd==='a')return `<textarea id="${id}" rows="3">${esc(v)}</textarea>`;
 if(kd==='s')return `<select id="${id}">${o.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('')}</select>`;
 if(kd==='p')return `<select id="${id}"><option value="">без проекта</option>${R.filter(x=>x.type==='project').map(p=>`<option value="${p.id}"${p.id===v?' selected':''}>${esc(p.title)}</option>`).join('')}</select>`;
 return `<input id="${id}" type="${{t:'text',d:'date',tm:'time',n:'number'}[kd]}" value="${esc(v)}"${kd==='n'?' inputmode="decimal" step="any"':''}>`}
-function openRecordForm(type,r={}){const t=T[type];dlg(`<h2>${r.id?'Изменить':'Добавить'}: ${t.n}</h2>`+t.f.map(([k,l,kd,o])=>`<label class="fl" for="f_${k}">${l}</label>`+fld(k,kd,o,r[k])).join('')+`<p class="er" id="er"></p><div class="act"><button class="btn d" onclick="sv('${type}','${r.id||''}')">Сохранить</button>${r.id?`<button class="btn" onclick="rmv('${r.id}')">Удалить</button>`:''}<button class="btn" onclick="cl()">Закрыть</button></div>`)}
+function openRecordForm(type,r={}){const t=T[type];dlg(`<h2>${r.id?'Изменить':'Добавить'}: ${t.n}</h2>`+t.f.map(([k,l,kd,o])=>`<label class="fl" for="f_${k}">${l}</label>`+fld(k,kd,o,r[k])).join('')+`<p class="er" id="er"></p><div class="act"><button class="btn d" id="record-save" onclick="sv('${type}','${r.id||''}')">Сохранить</button>${r.id?`<button class="btn" onclick="rmv('${r.id}')">Удалить</button>`:''}<button class="btn" onclick="cl()">Закрыть</button></div>`)}
 const edit=id=>{const r=R.find(x=>x.id===id);openRecordForm(r.type,r)};
 async function sv(type,id){const o=id?{...R.find(x=>x.id===id)}:{type};for(const[k,,kd]of T[type].f){const v=$('#f_'+k).value;o[k]=kd==='n'?(v===''?'':+v):v}
-if(!String(o.title).trim()){$('#er').textContent='Введите название.';return}cl();await saveRec(o)}
+  const error=$('#er'), button=$('#record-save');
+  if(!String(o.title).trim()){error.textContent='Введите название.';return}
+  if(button.disabled)return;
+  button.disabled=true;
+  try{
+    await saveRec(o);
+    if(button.isConnected)cl();
+  }catch{
+    button.disabled=false;
+    error.textContent='Запись не сохранилась. Попробуйте ещё раз.';
+  }
+}
 const rmv=id=>ask('Удалить запись? Это действие нельзя отменить.',()=>delRec(id));
 function dlg(h){$('#ov').innerHTML=`<div class="dl">${h}</div>`;$('#ov').hidden=false}
 const cl=()=>{$('#ov').hidden=true;$('#ov').innerHTML=''};
 function ask(t,fn){YES=fn;dlg(`<p>${t}</p><div class="act"><button class="btn d" onclick="cl();YES()">Да</button><button class="btn" onclick="cl()">Нет</button></div>`)}
 const msg=t=>{const e=$('#sm');if(e)e.textContent=t};
 const mk=(type,title,extra={})=>saveRec({type,title,...DFL[type],...extra});
-const qadd=()=>{const v=$('#qa').value.trim();if(v)mk('task',v,{date:TD()})};
-const qp=()=>{const v=$('#qa').value.trim();if(v)mk('pers',v,{cat:PS})};
-const qi=()=>{const v=$('#qa').value.trim();if(v)mk('inbox',v)};
+async function quickAdd(type,extra={}){
+  const field=$('#qa'), title=field.value.trim();
+  if(!title){
+    openRecordForm(type,{...DFL[type],...extra});
+    $('#f_title').focus();
+    return;
+  }
+  const button=field.nextElementSibling;
+  if(button.disabled)return;
+  button.disabled=true;
+  try{
+    await mk(type,title,extra);
+  }catch{
+    button.disabled=false;
+    $('#quick-error').textContent='Запись не сохранилась. Попробуйте ещё раз.';
+  }
+}
 async function conv(id,to,del){const r=R.find(x=>x.id===id);const n={type:to,title:r.title,...DFL[to]};const nt=r.note||r.desc||'';if(nt)n[to==='task'?'desc':'note']=nt;if(del)await tomb(id);await saveRec(n)}
 const bar=(arr,cur,fn)=>`<div class="chips">${arr.map(([v,l])=>`<button class="btn${v===cur?' on':''}" onclick="${fn}('${v}')">${l}</button>`).join('')}</div>`;
 const VW={
 day(){const ds=TD(),w=isWork(ds),L=R.filter(r=>(r.type==='task'||r.type==='pers')&&r.date===ds&&r.cat!=='Покупки'||0),mn=L.find(r=>r.prio==='главный'&&r.status!=='готово');
 const soon=R.filter(r=>r.type==='date'&&r.date&&dif(nxt(r),ds)>=0&&dif(nxt(r),ds)<=30).sort((a,b)=>dif(nxt(a),ds)-dif(nxt(b),ds)).concat(R.filter(r=>r.type==='task'&&r.date>ds&&dif(r.date,ds)<=7&&r.status!=='готово')).slice(0,5);
-return `<p class="eb">${new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p><div class="clock" id="clk">${new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</div><p class="sc">мой ритм</p><div class="card"><div class="ic">${w?'▣':'☾'}</div><div class="ct"><b>${w?'Рабочий день':'Выходной'}</b><small>${w?C.from+'–'+C.to:'фриланс до '+C.free+' ч · спорт '+C.sport+' ч'}</small></div></div><p class="rv">Обзор: утром ${C.mor} · вечером ${w?C.eveWork:C.eveOff}</p>${mn?`<h2>Главный приоритет</h2>${card(mn)}`:''}<h2>Сегодня</h2><div class="row"><input id="qa" placeholder="Новая задача на сегодня"><button class="btn d" onclick="qadd()">＋</button></div>${L.map(card).join('')||'<p class="em">На сегодня задач нет.</p>'}<h2>Ближайшее</h2>${soon.map(card).join('')||'<p class="em">Ближайших событий нет.</p>'}`},
+return `<p class="eb">${new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p><div class="clock" id="clk">${new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</div><p class="sc">мой ритм</p><div class="card"><div class="ic">${w?'▣':'☾'}</div><div class="ct"><b>${w?'Рабочий день':'Выходной'}</b><small>${w?C.from+'–'+C.to:'фриланс до '+C.free+' ч · спорт '+C.sport+' ч'}</small></div></div><p class="rv">Обзор: утром ${C.mor} · вечером ${w?C.eveWork:C.eveOff}</p>${mn?`<h2>Главный приоритет</h2>${card(mn)}`:''}<h2>Сегодня</h2><div class="row"><input id="qa" placeholder="Новая задача на сегодня"><button class="btn d" aria-label="Добавить задачу на сегодня" onclick="quickAdd('task',{date:TD()})">＋</button></div><div id="quick-error" class="er" role="status"></div>${L.map(card).join('')||'<p class="em">На сегодня задач нет.</p>'}<h2>Ближайшее</h2>${soon.map(card).join('')||'<p class="em">Ближайших событий нет.</p>'}`},
 cal(){const y=MO.getFullYear(),m=MO.getMonth(),off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();let c='<i></i>'.repeat(off);
 for(let i=1;i<=n;i++){const ds=`${y}-${pad(m+1)}-${pad(i)}`,w=isWork(ds);c+=`<button class="c${w?' w':''}${ds===TD()?' t':''}${ds===SEL?' s':''}" aria-label="${i}, ${w?'рабочий день':'выходной'}" aria-pressed="${ds===SEL}" onclick="SEL='${ds}';render()">${i}${onDay(ds).length?'<b></b>':''}</button>`}
 return `<h1>Календарь</h1><div class="mh"><button class="btn" onclick="mo(-1)" aria-label="Назад">←</button><span>${MO.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})}</span><button class="btn" onclick="mo(1)" aria-label="Вперёд">→</button></div><div class="grid">${'пн вт ср чт пт сб вс'.split(' ').map(x=>`<em>${x}</em>`).join('')}${c}</div><p class="em"><span class="key"></span>Рабочие дни · график ${C.on}/${C.off} с ${esc(C.start.split('-').reverse().join('.'))}</p><button class="btn" onclick="go('set')">Настройки графика</button><h2>${fdl(SEL)} — ${isWork(SEL)?'рабочий день':'выходной'}</h2>${onDay(SEL).map(card).join('')||'<p class="em">В этот день записей нет. Чтобы перенести задачу, откройте её и смените дату.</p>'}<div class="act"><button class="btn d" onclick="openRecordForm('task',{...DFL.task,date:SEL})">＋ Задача</button><button class="btn" onclick="openRecordForm('date',{date:SEL,rep:'разово'})">＋ Важная дата</button></div>`},
@@ -124,13 +149,13 @@ return `<h1>Задачи</h1>${bar([['','Все'],['-','Без проекта'],
 content(){const L=R.filter(r=>r.type==='content'&&(!FC||r.plat===FC)).sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1);
 return `<h1>Контент</h1>${bar([['','Все'],['Instagram','Instagram'],['Telegram','Telegram'],['YouTube','YouTube']],FC,'fc')}<div class="act"><button class="btn d" onclick="openRecordForm('content',{...DFL.content,plat:FC||'Instagram'})">＋ Запись</button></div>${L.map(card).join('')||'<p class="em">Записей нет.</p>'}`},
 goals(){return `<h1>Цели</h1><div class="act"><button class="btn d" onclick="openRecordForm('goal',{kind:'обычная'})">＋ Цель</button><button class="btn" onclick="openRecordForm('goal',{kind:'финансовая (фриланс)',title:'Доход с фриланса'})">＋ Финансовая цель</button></div>`+(R.filter(r=>r.type==='goal').map(g=>{const p=g.target>0?Math.min(100,Math.round(100*(+g.cur||0)/g.target)):0;return `<div class="card col" onclick="edit('${g.id}')"><div class="ct"><b>${esc(g.title)}</b><small>${g.kind[0]==='ф'?'Фриланс · ':''}${g.cur||0} из ${g.target||'—'}${g.target?' · '+p+'%':''}</small></div><div class="bar"><i style="width:${p}%"></i></div></div>`}).join('')||'<p class="em">Целей пока нет. Сумму финансовой цели вы задаёте сами.</p>')},
-ideas(){return `<h1>Идеи</h1><div class="row"><input id="qa" placeholder="Быстро записать идею"><button class="btn d" onclick="mk('idea',$('#qa').value.trim()||'Идея')">＋</button></div>`+(R.filter(r=>r.type==='idea').map(r=>card(r)+`<div class="act"><button class="btn" onclick="conv('${r.id}','task')">→ в задачу</button><button class="btn" onclick="conv('${r.id}','content')">→ в контент</button></div>`).join('')||'<p class="em">Идей пока нет.</p>')},
+ideas(){return `<h1>Идеи</h1><div class="row"><input id="qa" placeholder="Быстро записать идею"><button class="btn d" aria-label="Добавить идею" onclick="quickAdd('idea')">＋</button></div><div id="quick-error" class="er" role="status"></div>`+(R.filter(r=>r.type==='idea').map(r=>card(r)+`<div class="act"><button class="btn" onclick="conv('${r.id}','task')">→ в задачу</button><button class="btn" onclick="conv('${r.id}','content')">→ в контент</button></div>`).join('')||'<p class="em">Идей пока нет.</p>')},
 pers(){const L=R.filter(r=>r.type==='pers'&&r.cat===PS).sort((a,b)=>(a.done===true)-(b.done===true));
-return `<h1>Личное</h1>${bar([['Личное','Личное'],['Покупки','Покупки'],['Дом','Домашние дела']],PS,'ps')}<div class="row"><input id="qa" placeholder="${PS==='Покупки'?'Добавить в список покупок':'Новая запись'}"><button class="btn d" onclick="qp()">＋</button></div>${L.map(card).join('')||'<p class="em">Пока пусто. Дату можно не указывать.</p>'}`},
+return `<h1>Личное</h1>${bar([['Личное','Личное'],['Покупки','Покупки'],['Дом','Домашние дела']],PS,'ps')}<div class="row"><input id="qa" placeholder="${PS==='Покупки'?'Добавить в список покупок':'Новая запись'}"><button class="btn d" aria-label="Добавить личную запись" onclick="quickAdd('pers',{cat:PS})">＋</button></div><div id="quick-error" class="er" role="status"></div>${L.map(card).join('')||'<p class="em">Пока пусто. Дату можно не указывать.</p>'}`},
 dates(){const L=R.filter(r=>r.type==='date'&&r.date).sort((a,b)=>(nxt(a)<nxt(b))?-1:1);return `<h1>Важные даты</h1><div class="act"><button class="btn d" onclick="openRecordForm('date',{rep:'ежегодно'})">＋ Дата</button></div>${L.map(card).join('')||'<p class="em">Дней рождения и годовщин пока нет.</p>'}`},
-inbox(){return `<h1>Входящие</h1><div class="row"><input id="qa" placeholder="Заметка, ссылка или идея"><button class="btn d" onclick="qi()">＋</button></div>`+(R.filter(r=>r.type==='inbox').map(r=>card(r)+`<div class="act"><button class="btn" onclick="conv('${r.id}','task',1)">в задачу</button><button class="btn" onclick="conv('${r.id}','idea',1)">в идеи</button><button class="btn" onclick="conv('${r.id}','content',1)">в контент</button><button class="btn" onclick="conv('${r.id}','pers',1)">в личное</button></div>`).join('')||'<p class="em">Входящих нет. Сюда можно сохранить всё без сортировки.</p>')},
+inbox(){return `<h1>Входящие</h1><div class="row"><input id="qa" placeholder="Заметка, ссылка или идея"><button class="btn d" aria-label="Добавить во входящие" onclick="quickAdd('inbox')">＋</button></div><div id="quick-error" class="er" role="status"></div>`+(R.filter(r=>r.type==='inbox').map(r=>card(r)+`<div class="act"><button class="btn" onclick="conv('${r.id}','task',1)">в задачу</button><button class="btn" onclick="conv('${r.id}','idea',1)">в идеи</button><button class="btn" onclick="conv('${r.id}','content',1)">в контент</button><button class="btn" onclick="conv('${r.id}','pers',1)">в личное</button></div>`).join('')||'<p class="em">Входящих нет. Сюда можно сохранить всё без сортировки.</p>')},
 more(){return `<h1>Ещё</h1>`+MORE.map(([id,l,ic])=>`<div class="card" onclick="go('${id}')"><div class="ic">${ic}</div><div class="ct"><b>${l}</b></div></div>`).join('')},
-set(){return `<h1>Настройки</h1>`+SF.map(([k,l,t])=>`<label class="fl" for="s_${k}">${l}</label><input id="s_${k}" type="${t}" value="${esc(C[k])}"${t==='number'?' step="any" inputmode="decimal"':''}>`).join('')+`<div class="act"><button class="btn d" onclick="ssv()">Сохранить настройки</button></div><p id="sm"></p>
+set(){return `<h1>Настройки</h1><p class="em">Версия 6</p>`+SF.map(([k,l,t])=>`<label class="fl" for="s_${k}">${l}</label><input id="s_${k}" type="${t}" value="${esc(C[k])}"${t==='number'?' step="any" inputmode="decimal"':''}>`).join('')+`<div class="act"><button class="btn d" onclick="ssv()">Сохранить настройки</button></div><p id="sm"></p>
 <h2>Резервная копия</h2><div class="act"><button class="btn d" onclick="exp()">Экспорт в JSON</button><label class="btn">Импорт из JSON<input type="file" accept=".json,application/json" hidden onchange="imp(this.files[0])"></label></div>
 <h2>Пакет от Codex или ИИ</h2><p class="em">Попросите: «Сформируй пакет ritm-pack/1 с моими задачами». Вставьте результат, проверьте список и подтвердите. Пакет только добавляет новые записи, повторная загрузка не создаёт дубли.</p><textarea id="pk" rows="5" placeholder="Вставьте JSON-пакет"></textarea><div class="act"><button class="btn d" onclick="pv()">Проверить</button><button class="btn" onclick="$('#pk').value=PEX">Вставить пример</button></div><div id="pv"></div>
 <h2>Синхронизация</h2>${syView()}`}};

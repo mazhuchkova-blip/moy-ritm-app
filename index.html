@@ -50,7 +50,7 @@ nav button b{display:block;font-size:22px;font-weight:400}nav button.on{opacity:
 .key{display:inline-block;width:14px;height:14px;border-radius:5px;background:var(--deep);margin-right:6px;vertical-align:-2px}
 :focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 </style></head>
-<body><div id="app"><div class="top"><span class="logo">Мой ритм</span><button class="ic" onclick="srch()" aria-label="Поиск">⌕</button></div><main id="m"></main></div>
+<body><div id="app"><div class="top"><span class="logo">Мой ритм</span><button class="ic" onclick="srch()" aria-label="Поиск">⌕</button></div><p class="em" id="sy" style="margin:4px 0 0"></p><main id="m"></main></div>
 <button class="mic" onclick="mic()" aria-label="Голосовой ввод">🎤︎</button><nav id="nv"></nav><div id="ov" hidden onclick="if(event.target===this)cl()"></div>
 <script>
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
@@ -78,9 +78,10 @@ let db,R=[],C={},V='day',FP='',FC='',PS='Личное',SEL=TD(),MO=new Date(),YE
 const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('moy-ritm-claude-pages',1);r.onupgradeneeded=()=>{r.result.createObjectStore('rec',{keyPath:'id'});r.result.createObjectStore('set',{keyPath:'k'})};r.onsuccess=()=>{db=r.result;ok()};r.onerror=()=>no(r.error)});
 const st=(s,m)=>db.transaction(s,m).objectStore(s);
 const rq=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
-const ld=async()=>{R=await rq(st('rec').getAll())};
-async function saveRec(r){r.id=r.id||'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);r.upd=Date.now();await rq(st('rec','readwrite').put(r));await ld();render()}
-async function delRec(id){await rq(st('rec','readwrite').delete(id));await ld();render()}
+let ALL=[],SY={},SYB=0,SYT;const ld=async()=>{ALL=await rq(st('rec').getAll());R=ALL.filter(r=>!r.deleted)};
+const tomb=async id=>{const r=ALL.find(x=>x.id===id);await rq(st('rec','readwrite').put({id,type:r?r.type:'idea',title:'',deleted:true,upd:Math.max(Date.now(),(r?.upd||0)+1),dirty:1}))};
+async function saveRec(r){r.id=r.id||'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);r.upd=Math.max(Date.now(),(r.upd||0)+1);r.dirty=1;await rq(st('rec','readwrite').put(r));await ld();render();sched()}
+async function delRec(id){await tomb(id);await ld();render();sched()}
 async function saveCfg(){for(const k in C)await rq(st('set','readwrite').put({k,v:C[k]}))}
 const isWork=ds=>{const L=+C.on+ +C.off,n=dif(ds,C.start);return(((n%L)+L)%L)<+C.on};
 const nxt=r=>{if(r.rep==='ежегодно'){const y=new Date().getFullYear();let d=y+r.date.slice(4);if(d<TD())d=(y+1)+r.date.slice(4);return d}return r.date};
@@ -109,7 +110,7 @@ const mk=(type,title,extra={})=>saveRec({type,title,...DFL[type],...extra});
 const qadd=()=>{const v=$('#qa').value.trim();if(v)mk('task',v,{date:TD()})};
 const qp=()=>{const v=$('#qa').value.trim();if(v)mk('pers',v,{cat:PS})};
 const qi=()=>{const v=$('#qa').value.trim();if(v)mk('inbox',v)};
-async function conv(id,to,del){const r=R.find(x=>x.id===id);const n={type:to,title:r.title,...DFL[to]};const nt=r.note||r.desc||'';if(nt)n[to==='task'?'desc':'note']=nt;if(del)await rq(st('rec','readwrite').delete(id));await saveRec(n)}
+async function conv(id,to,del){const r=R.find(x=>x.id===id);const n={type:to,title:r.title,...DFL[to]};const nt=r.note||r.desc||'';if(nt)n[to==='task'?'desc':'note']=nt;if(del)await tomb(id);await saveRec(n)}
 const bar=(arr,cur,fn)=>`<div class="chips">${arr.map(([v,l])=>`<button class="btn${v===cur?' on':''}" onclick="${fn}('${v}')">${l}</button>`).join('')}</div>`;
 const VW={
 day(){const ds=TD(),w=isWork(ds),L=R.filter(r=>(r.type==='task'||r.type==='pers')&&r.date===ds&&r.cat!=='Покупки'||0),mn=L.find(r=>r.prio==='главный'&&r.status!=='готово');
@@ -132,20 +133,21 @@ more(){return `<h1>Ещё</h1>`+MORE.map(([id,l,ic])=>`<div class="card" onclick
 set(){return `<h1>Настройки</h1>`+SF.map(([k,l,t])=>`<label class="fl" for="s_${k}">${l}</label><input id="s_${k}" type="${t}" value="${esc(C[k])}"${t==='number'?' step="any" inputmode="decimal"':''}>`).join('')+`<div class="act"><button class="btn d" onclick="ssv()">Сохранить настройки</button></div><p id="sm"></p>
 <h2>Резервная копия</h2><div class="act"><button class="btn d" onclick="exp()">Экспорт в JSON</button><label class="btn">Импорт из JSON<input type="file" accept=".json,application/json" hidden onchange="imp(this.files[0])"></label></div>
 <h2>Пакет от Codex или ИИ</h2><p class="em">Попросите: «Сформируй пакет ritm-pack/1 с моими задачами». Вставьте результат, проверьте список и подтвердите. Пакет только добавляет новые записи, повторная загрузка не создаёт дубли.</p><textarea id="pk" rows="5" placeholder="Вставьте JSON-пакет"></textarea><div class="act"><button class="btn d" onclick="pv()">Проверить</button><button class="btn" onclick="$('#pk').value=PEX">Вставить пример</button></div><div id="pv"></div>
-<h2>Синхронизация</h2><p class="em">Появится отдельным этапом. Пока переносите данные через экспорт и импорт.</p>`}};
+<h2>Синхронизация</h2>${syView()}`}};
 VW.goals=VW.goals;
 const go=v=>{V=v;render();scrollTo(0,0)},mo=n=>{MO=new Date(MO.getFullYear(),MO.getMonth()+n,1);render()};
 const fp=v=>{FP=v;render()},fc=v=>{FC=v;render()},ps=v=>{PS=v;render()};
 function render(){$('#m').innerHTML=VW[V]();const A=NAV.map(n=>n[0]);$('#nv').innerHTML=NAV.map(([id,l,ic])=>`<button class="${(V===id||(id==='more'&&!A.includes(V)))?'on':''}" onclick="go('${id}')"><b>${ic}</b>${l}</button>`).join('')}
 async function ssv(){const n={};for(const[k,l,t]of SF){const v=$('#s_'+k).value;if(!v||(t==='number'&&(!(+v>0)||((k==='on'||k==='off')&&!Number.isInteger(+v)))))return msg('Проверьте поле: '+l);n[k]=t==='number'?+v:v}Object.assign(C,n);await saveCfg();msg('Настройки сохранены.')}
-function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'ritm',v:1,at:new Date().toISOString(),cfg:C,recs:R},null,1)],{type:'application/json'}));a.download='moy-ritm-'+TD()+'.json';a.click();msg('Копия сохранена в загрузки.')}
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'ritm',v:1,at:new Date().toISOString(),cfg:C,recs:R.map(({dirty,...o})=>o)},null,1)],{type:'application/json'}));a.download='moy-ritm-'+TD()+'.json';a.click();msg('Копия сохранена в загрузки.')}
 const safeKey=v=>typeof v==='string'&&/^[a-zA-Z0-9_:-]{1,200}$/.test(v);
 const safeDay=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v);
 const safeTime=v=>typeof v==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+const validRecord=r=>r&&safeKey(r.id)&&Object.hasOwn(T,r.type)&&typeof r.title==='string'&&(!r.date||safeDay(r.date))&&(!r.time||safeTime(r.time))&&
+  T[r.type].f.every(([key,,kind])=>kind!=='n'||r[key]===undefined||r[key]===''||Number.isFinite(r[key]))&&(r.deleted||r.type!=='goal'||typeof r.kind==='string');
 function chk(d){
   if(!d||d.app!=='ritm'||d.v!==1||!Array.isArray(d.recs))return 'Неверная структура или версия схемы.';
-  const broken=d.recs.some(r=>!r||!safeKey(r.id)||!Object.hasOwn(T,r.type)||typeof r.title!=='string'||(r.date&&!safeDay(r.date))||(r.time&&!safeTime(r.time))||T[r.type].f.some(([key,,kind])=>kind==='n'&&r[key]!==undefined&&r[key]!==''&&!Number.isFinite(r[key]))||(r.type==='goal'&&typeof r.kind!=='string'));
-  if(broken)return 'В файле есть повреждённая запись.';
+  if(d.recs.some(r=>!validRecord(r)||r.deleted))return 'В файле есть повреждённая запись.';
   if(d.cfg!==undefined&&(!d.cfg||typeof d.cfg!=='object'||Array.isArray(d.cfg)||Object.entries(d.cfg).some(([key,v])=>{
     const item=SF.find(([name])=>name===key);
     return !item||(item[2]==='date'?!safeDay(v):item[2]==='time'?!safeTime(v):!Number.isFinite(v)||v<=0||(['on','off'].includes(key)&&!Number.isInteger(v)));
@@ -153,7 +155,7 @@ function chk(d){
   return '';
 }
 function imp(f){if(!f)return;const fr=new FileReader();fr.onload=()=>{let d;try{d=JSON.parse(fr.result)}catch(e){return msg('Файл не читается. Данные не изменены.')}const e=chk(d);if(e)return msg(e+' Данные не изменены.');
-ask(`Файл корректен: ${d.recs.length} записей. Импорт ЗАМЕНИТ все текущие данные (${R.length} записей). Продолжить?`,async()=>{await rq(st('rec','readwrite').clear());for(const r of d.recs)await rq(st('rec','readwrite').put(r));if(d.cfg)Object.assign(C,d.cfg);await saveCfg();await ld();render();msg('Данные восстановлены.')})};fr.readAsText(f)}
+ask(`Файл корректен: ${d.recs.length} записей. Импорт ЗАМЕНИТ все текущие данные (${R.length} записей). Продолжить?`,async()=>{const keep=new Set(d.recs.map(r=>r.id));for(const r of R)if(!keep.has(r.id))await tomb(r.id);for(const r of d.recs)await rq(st('rec','readwrite').put({...r,upd:Date.now(),dirty:1,deleted:false}));if(d.cfg)Object.assign(C,d.cfg);await saveCfg();await ld();render();msg('Данные восстановлены.')})};fr.readAsText(f)}
 const PEX=JSON.stringify({schema:'ritm-pack/1',id:'primer-1',items:[{key:'a',type:'task',title:'Подготовить пост для Telegram',date:'2026-12-02',prio:'важный',cat:'Контент'},{key:'b',type:'idea',title:'Ролик про личное приложение с ИИ'}]},null,1);
 const PT=['task','idea','content','pers','date','inbox'];
 function pk(txt){let d;try{d=JSON.parse(txt)}catch(e){return{e:'Не удалось прочитать JSON.'}}
@@ -165,14 +167,106 @@ const id='pk:'+d.id+':'+(x.key??i);if(!safeKey(id))return{e:'Недопусти�
 const r={id,type:x.type,...DFL[x.type]};for(const[k,,kd,o]of T[x.type].f){if(kd==='p'||x[k]===undefined||typeof x[k]==='object')continue;let v=String(x[k]).slice(0,1000);if(kd==='s'&&!o.includes(v))continue;r[k]=kd==='n'?(+v||''):v}r.title=x.title.trim();ok.push(r)}
 return{ok,sk}}
 let PK;function pv(){const p=pk($('#pk').value);PK=p.ok;$('#pv').innerHTML=p.e?`<p class="er">${p.e}</p>`:`<p>К добавлению: ${p.ok.length}. Уже есть: ${p.sk}.</p>${p.ok.map(r=>`<p class="em">${T[r.type].n}: ${esc(r.title)} ${fd(r.date)}</p>`).join('')}${p.ok.length?'<button class="btn d" onclick="padd()">Добавить в приложение</button>':''}`}
-async function padd(){for(const r of PK){r.upd=Date.now();await rq(st('rec','readwrite').put(r))}await ld();render();msg('Добавлено: '+PK.length)}
+async function padd(){for(const r of PK){r.upd=Date.now();r.dirty=1;await rq(st('rec','readwrite').put(r))}await ld();render();msg('Добавлено: '+PK.length);sched()}
 function srch(){dlg('<input id="sq" placeholder="Поиск по всем разделам" oninput="sr()"><div id="sres"></div><div class="act"><button class="btn" onclick="cl()">Закрыть</button></div>');$('#sq').focus()}
 function sr(){const q=$('#sq').value.trim().toLowerCase();$('#sres').innerHTML=q?(R.filter(r=>JSON.stringify([r.title,r.desc,r.note,r.cat,r.plat]).toLowerCase().includes(q)).slice(0,40).map(r=>`<div class="card" onclick="cl();edit('${r.id}')"><div class="ic">${T[r.type].ic}</div><div class="ct"><b>${esc(r.title)}</b><small>${T[r.type].n}</small></div></div>`).join('')||'<p class="em">Ничего не найдено.</p>'):''}
 function mic(){dlg(`<h2>Быстрый ввод</h2><textarea id="mt" rows="4" placeholder="Говорите или печатайте"></textarea><label class="fl" for="mk">Сохранить как</label><select id="mk"><option value="inbox">Входящее</option><option value="task">Задача на сегодня</option><option value="idea">Идея</option><option value="buy">Покупка</option></select><p class="em" id="ms"></p><div class="act"><button class="btn d" id="mg">● Говорить</button><button class="btn" onclick="msv()">Сохранить</button><button class="btn" onclick="cl()">Закрыть</button></div>`);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;$('#mg').onclick=()=>{if(!SR){$('#ms').textContent='Диктовка в браузере недоступна. Нажмите на поле и используйте диктовку клавиатуры: на MacBook клавиша микрофона, на телефоне значок на клавиатуре.';return}
 const r=new SR();r.lang='ru-RU';r.onresult=e=>{const t=$('#mt');t.value+=(t.value?' ':'')+e.results[0][0].transcript};r.onerror=()=>{$('#ms').textContent='Не удалось распознать. Введите текст вручную.'};r.onend=()=>{$('#mg').textContent='● Говорить'};try{r.start();$('#mg').textContent='Слушаю…'}catch(e){}}}
 function msv(){const v=$('#mt').value.trim(),k=$('#mk').value;if(!v){$('#ms').textContent='Сначала введите текст.';return}cl();k==='task'?mk('task',v,{date:TD()}):k==='buy'?mk('pers',v,{cat:'Покупки'}):mk(k,v)}
+const SB={url:'https://uvjkgkvmqzwnpipsxivi.supabase.co',key:'sb_publishable_GevrMe-Fj3HHz0SLfDofkA_yf2Ce1Y_'};
+const SU=()=>SY.url||SB.url,SK=()=>SY.key||SB.key;
+const H=(t,key=SK())=>({apikey:key,...(t?{Authorization:'Bearer '+t}:{}),'Content-Type':'application/json'});
+const syncFetch=(url,init)=>fetch(url,{...init,redirect:'error',cache:'no-store'});
+const ss=t=>{const e=$('#sy');if(e)e.textContent=t};
+const saveSY=()=>rq(st('set','readwrite').put({k:'_sync',v:SY}));
+const sched=()=>{if(SY.on){clearTimeout(SYT);SYT=setTimeout(sync,1500)}};
+function syView(){if(SY.on)return `<p class="em">Вход выполнен: ${esc(SY.s.m)}</p><div class="act"><button class="btn d" onclick="sync()">Синхронизировать сейчас</button><button class="btn" onclick="sout()">Выйти</button></div>`;
+return `<p class="em">Включите на каждом устройстве: вход той же почтой и паролем. Данные этого устройства загрузятся в облако.</p>${SB.key?'':`<label class="fl" for="su">Адрес проекта Supabase</label><input id="su" value="${esc(SU())}"><label class="fl" for="sk">Публичный ключ (publishable)</label><input id="sk" value="${esc(SY.key||'')}">`}<label class="fl" for="se">Почта</label><input id="se" type="email" autocomplete="username"><label class="fl" for="sp">Пароль</label><input id="sp" type="password" autocomplete="current-password"><div class="act"><button class="btn d" onclick="sin()">Войти и включить синхронизацию</button></div>`}
+async function tok(){
+  const s=SY.s;if(s.e-Date.now()>6e4)return s.a;
+  const r=await syncFetch(SB.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:H(),body:JSON.stringify({refresh_token:s.r})});
+  if(r.status===400||r.status===401){SY.on=false;SY.s=null;await saveSY();render();throw new Error('Нужно войти заново')}
+  if(!r.ok)throw new Error('Сессия пока не обновилась');
+  const d=await r.json();SY.s={...s,a:d.access_token,r:d.refresh_token,e:Date.now()+d.expires_in*1e3};await saveSY();return d.access_token
+}
+async function sin(){
+  if(SYB)return;
+  const em=$('#se').value.trim(),pw=$('#sp').value,url=$('#su')?.value.trim().replace(/\/$/,'')||SB.url,key=$('#sk')?.value.trim()||SB.key;
+  if(url!==SB.url)return msg('Адрес должен совпадать с адресом проекта Supabase для этого приложения.');
+  if(!/^sb_publishable_[a-zA-Z0-9_-]+$/.test(key))return msg('Нужен публичный ключ Supabase (sb_publishable_…).');
+  if(!em||!pw)return msg('Заполните почту и пароль.');
+  SYB=1;msg('Вхожу…');
+  try{
+    const r=await syncFetch(url+'/auth/v1/token?grant_type=password',{method:'POST',headers:H(null,key),body:JSON.stringify({email:em,password:pw})});
+    if(!r.ok)return msg('Не удалось войти. Проверьте ключ, почту и пароль.');
+    const d=await r.json(),owner=d.user.id;
+    if(SY.owner&&SY.owner!==owner)return msg('Локальные записи этого браузера уже связаны с другой учётной записью.');
+    if(!SY.owner){
+      const records=st('rec','readwrite');
+      for(const x of await rq(records.getAll())) records.put({...x,dirty:1});
+    }
+    SY={url,key,owner,on:true,s:{a:d.access_token,r:d.refresh_token,e:Date.now()+d.expires_in*1e3,u:owner,m:em}};
+    await saveSY();await ld();render();sched();
+  }catch(e){msg('Нет связи с сервером.')}finally{SYB=0}
+}
+async function sout(){if(SYB)return;SY={url:SY.url,key:SY.key,owner:SY.owner};await saveSY();ss('');render()}
+const newer=(local,remote)=>!local||remote.upd>local.upd||
+  (remote.upd===local.upd&&(!local.dirty||remote.deleted&&!local.deleted));
+async function mergeRemote(rows){
+  if(!rows.length)return false;
+  const records=st('rec','readwrite');
+  let changed=false;
+  await Promise.all(rows.map(async w=>{
+    if(!Number.isSafeInteger(w.upd)||!safeKey(w.id))return;
+    const value={...w.data,id:w.id,upd:w.upd,deleted:!!w.deleted};delete value.dirty;
+    if(!validRecord(value))return;
+    const old=await rq(records.get(w.id));
+    if(newer(old,value)&&JSON.stringify(old)!==JSON.stringify(value)){await rq(records.put(value));changed=true}
+  }));
+  return changed;
+}
+async function sync(){
+  if(!SY.on||SYB)return;
+  if(!navigator.onLine){ss('Без сети. Изменения сохранены на устройстве.');return}
+  SYB=1;ss('Синхронизация…');
+  try{
+    const t=await tok(), table=SB.url+'/rest/v1/records';
+    const request=async (query,options={})=>{
+      const r=await syncFetch(table+'?'+query,{...options,headers:{...H(t),...options.headers}});
+      if(!r.ok)throw new Error('Хранилище ответило: '+r.status);
+      return r;
+    };
+    await ld();
+    const pending=ALL.filter(x=>x.dirty);
+    for(const {dirty,...data} of pending){
+      const record={data,upd:data.upd,deleted:!!data.deleted};
+      await request('on_conflict=user_id,id',{method:'POST',headers:{Prefer:'resolution=ignore-duplicates,return=minimal'},body:JSON.stringify({user_id:SY.s.u,id:data.id,...record})});
+      const filter=new URLSearchParams({id:'eq.'+data.id});
+      if(record.deleted)filter.set('or','(upd.lt.'+data.upd+',and(upd.eq.'+data.upd+',deleted.eq.false))');
+      else filter.set('upd','lt.'+data.upd);
+      await request(filter,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify(record)});
+      const records=st('rec','readwrite'),current=await rq(records.get(data.id));
+      if(current&&current.upd===data.upd){delete current.dirty;await rq(records.put(current))}
+    }
+    let previous='',changed=false;
+    for(;;){
+      const query=new URLSearchParams({select:'id,data,upd,deleted',order:'id.asc',limit:'500'});
+      if(previous)query.set('id','gt.'+previous);
+      const rows=await (await request(query)).json();
+      changed=(await mergeRemote(rows))||changed;
+      if(rows.length<500)break;
+      previous=rows.at(-1).id;
+    }
+    await ld();
+    if(changed&&V!=='set'&&$('#ov').hidden&&!$('#qa')?.value)render();
+    ss('Синхронизировано '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}));
+  }catch(e){ss(e instanceof TypeError?'Нет связи. Отправим позже.':String(e.message||e))}
+  finally{SYB=0}
+}
+addEventListener('online',sync);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+setInterval(()=>{if(!document.hidden)sync()},30000);
 setInterval(()=>{const c=$('#clk');if(c)c.textContent=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})},20000);
-(async()=>{try{await idb();const s=await rq(st('set').getAll());C={...DEF,...Object.fromEntries(s.map(x=>[x.k,x.v]))};await ld();render()}catch(e){$('#m').innerHTML='<h1>Нет хранилища</h1><p>Браузер не даёт сохранять данные (возможно, приватный режим). Откройте приложение в обычном окне.</p>'}
+(async()=>{try{await idb();const s=await rq(st('set').getAll());C={...DEF,...Object.fromEntries(s.filter(x=>x.k[0]!=='_').map(x=>[x.k,x.v]))};SY=(s.find(x=>x.k==='_sync')||{}).v||{};await ld();render();sync()}catch(e){$('#m').innerHTML='<h1>Нет хранилища</h1><p>Браузер не даёт сохранять данные (возможно, приватный режим). Откройте приложение в обычном окне.</p>'}
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})})();
 </script></body></html>

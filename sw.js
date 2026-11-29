@@ -1,5 +1,5 @@
 const PREFIX = 'moy-ritm-claude-pages-';
-const VERSION = PREFIX + '1';
+const VERSION = PREFIX + '2';
 const INDEX = new URL('index.html', self.registration.scope).href;
 const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png']
   .map((path) => new URL(path, self.registration.scope).href);

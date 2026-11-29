@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#66735A"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-wave-192.png"><link rel="apple-touch-icon" sizes="180x180" href="icon-wave-180.png">
 <title>Мой ритм</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;700&family=Manrope:wght@400;600;700&family=Marck+Script&display=swap">
 <style>
@@ -170,9 +170,52 @@ let PK;function pv(){const p=pk($('#pk').value);PK=p.ok;$('#pv').innerHTML=p.e?`
 async function padd(){for(const r of PK){r.upd=Date.now();r.dirty=1;await rq(st('rec','readwrite').put(r))}await ld();render();msg('Добавлено: '+PK.length);sched()}
 function srch(){dlg('<input id="sq" placeholder="Поиск по всем разделам" oninput="sr()"><div id="sres"></div><div class="act"><button class="btn" onclick="cl()">Закрыть</button></div>');$('#sq').focus()}
 function sr(){const q=$('#sq').value.trim().toLowerCase();$('#sres').innerHTML=q?(R.filter(r=>JSON.stringify([r.title,r.desc,r.note,r.cat,r.plat]).toLowerCase().includes(q)).slice(0,40).map(r=>`<div class="card" onclick="cl();edit('${r.id}')"><div class="ic">${T[r.type].ic}</div><div class="ct"><b>${esc(r.title)}</b><small>${T[r.type].n}</small></div></div>`).join('')||'<p class="em">Ничего не найдено.</p>'):''}
-function mic(){dlg(`<h2>Быстрый ввод</h2><textarea id="mt" rows="4" placeholder="Говорите или печатайте"></textarea><label class="fl" for="mk">Сохранить как</label><select id="mk"><option value="inbox">Входящее</option><option value="task">Задача на сегодня</option><option value="idea">Идея</option><option value="buy">Покупка</option></select><p class="em" id="ms"></p><div class="act"><button class="btn d" id="mg">● Говорить</button><button class="btn" onclick="msv()">Сохранить</button><button class="btn" onclick="cl()">Закрыть</button></div>`);
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;$('#mg').onclick=()=>{if(!SR){$('#ms').textContent='Диктовка в браузере недоступна. Нажмите на поле и используйте диктовку клавиатуры: на MacBook клавиша микрофона, на телефоне значок на клавиатуре.';return}
-const r=new SR();r.lang='ru-RU';r.onresult=e=>{const t=$('#mt');t.value+=(t.value?' ':'')+e.results[0][0].transcript};r.onerror=()=>{$('#ms').textContent='Не удалось распознать. Введите текст вручную.'};r.onend=()=>{$('#mg').textContent='● Говорить'};try{r.start();$('#mg').textContent='Слушаю…'}catch(e){}}}
+function mic(){
+  const appleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const keyboardOnly = appleMobile || !SpeechRecognition;
+  const keyboardHint = appleMobile
+    ? 'Нажмите значок микрофона на клавиатуре и продиктуйте текст.'
+    : 'Печатайте или используйте системную диктовку, если она включена.';
+  dlg(`<h2>Быстрый ввод</h2><p class="em" id="mh">${keyboardOnly ? keyboardHint : 'Нажмите «Говорить» или введите текст.'}</p><textarea id="mt" rows="4" aria-label="Текст записи" aria-describedby="mh" placeholder="Текст записи"></textarea><label class="fl" for="mk">Сохранить как</label><select id="mk"><option value="inbox">Входящее</option><option value="task">Задача на сегодня</option><option value="idea">Идея</option><option value="buy">Покупка</option></select><p class="em" id="ms" role="status"></p><div class="act"><button class="btn d" id="mg">${keyboardOnly ? 'Открыть клавиатуру' : 'Говорить'}</button><button class="btn" onclick="msv()">Сохранить</button><button class="btn" onclick="cl()">Закрыть</button></div>`);
+  const field = $('#mt'), button = $('#mg'), status = $('#ms');
+  const focusKeyboard = () => field.focus();
+  if (keyboardOnly) {
+    button.onclick = focusKeyboard;
+    if (appleMobile) focusKeyboard();
+    return;
+  }
+
+  const useKeyboard = () => {
+    button.disabled = false;
+    button.textContent = 'Открыть клавиатуру';
+    button.onclick = focusKeyboard;
+    status.textContent = 'Диктовка в браузере не запустилась. ' + keyboardHint;
+  };
+  button.onclick = () => {
+    status.textContent = '';
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'ru-RU';
+      recognition.onresult = event => {
+        field.value += (field.value ? ' ' : '') + event.results[0][0].transcript;
+      };
+      recognition.onerror = useKeyboard;
+      recognition.onend = () => {
+        if (button.disabled) {
+          button.disabled = false;
+          button.textContent = 'Говорить';
+        }
+      };
+      recognition.start();
+      button.disabled = true;
+      button.textContent = 'Слушаю…';
+    } catch {
+      useKeyboard();
+    }
+  };
+}
 function msv(){const v=$('#mt').value.trim(),k=$('#mk').value;if(!v){$('#ms').textContent='Сначала введите текст.';return}cl();k==='task'?mk('task',v,{date:TD()}):k==='buy'?mk('pers',v,{cat:'Покупки'}):mk(k,v)}
 const SB={url:'https://uvjkgkvmqzwnpipsxivi.supabase.co',key:'sb_publishable_GevrMe-Fj3HHz0SLfDofkA_yf2Ce1Y_'};
 const SU=()=>SY.url||SB.url,SK=()=>SY.key||SB.key;

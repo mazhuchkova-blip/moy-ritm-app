@@ -1,7 +1,7 @@
 const PREFIX = 'moy-ritm-claude-pages-';
-const VERSION = PREFIX + '2';
+const VERSION = PREFIX + '3';
 const INDEX = new URL('index.html', self.registration.scope).href;
-const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png']
+const ASSETS = ['./', 'index.html', 'manifest.webmanifest', 'icon-wave-180.png', 'icon-wave-192.png', 'icon-wave-512.png']
   .map((path) => new URL(path, self.registration.scope).href);
 
 self.addEventListener('install', (event) => {

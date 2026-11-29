@@ -45,7 +45,7 @@ nav button b{display:block;font-size:22px;font-weight:400}nav button.on{opacity:
 .mh{display:flex;justify-content:space-between;align-items:center;text-transform:capitalize;font-weight:700}
 .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:12px 0}.grid em{font-style:normal;text-align:center;font-size:12px;opacity:.8}
 .c{aspect-ratio:1;border:1px solid rgba(241,235,221,.3);border-radius:14px;background:none;color:#F1EBDD;font:600 15px Manrope,sans-serif;position:relative}
-.c.w{background:var(--deep)}.c.t{outline:2px solid var(--pink)}.c.s{background:var(--card);color:var(--ink)}
+.c.w{background:var(--deep)}.c.t{outline:2px solid var(--pink)}.c.s{box-shadow:inset 0 0 0 2px var(--card)}
 .c b{position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--pink)}
 .key{display:inline-block;width:14px;height:14px;border-radius:5px;background:var(--deep);margin-right:6px;vertical-align:-2px}
 :focus-visible{outline:3px solid var(--pink);outline-offset:2px}
@@ -70,7 +70,7 @@ idea:{n:'Идея',ic:'✦',f:[['title','Идея','t'],['note','Заметка'
 pers:{n:'Личное',ic:'♡',f:[['title','Название','t'],['cat','Категория','s',['Личное','Покупки','Дом']],['date','Дата (можно без даты)','d']]},
 date:{n:'Важная дата',ic:'❋',f:[['title','Событие','t'],['date','Дата','d'],['rep','Повтор','s',['разово','ежегодно']]]},
 inbox:{n:'Входящее',ic:'⇩',f:[['title','Запись или ссылка','t'],['note','Заметка','a']]}};
-const DEF={start:TD(),on:2,off:2,from:'09:00',to:'18:00',free:4,sport:1,mor:'08:00',eveOff:'21:00',eveWork:'21:00'};
+const DEF={start:'2026-11-30',on:2,off:2,from:'09:00',to:'18:00',free:4,sport:1,mor:'08:00',eveOff:'21:00',eveWork:'21:00'};
 const SF=[['start','Первый рабочий день цикла','date'],['on','Рабочих дней подряд','number'],['off','Выходных подряд','number'],['from','Начало рабочего дня','time'],['to','Конец рабочего дня','time'],['free','Фриланс в выходной, часов','number'],['sport','Спорт, часов','number'],['mor','Утренний обзор','time'],['eveOff','Вечерний обзор в выходной','time'],['eveWork','Вечерний обзор в рабочий день','time']];
 const NAV=[['day','Мой день','☀︎'],['cal','Календарь','▦'],['tasks','Задачи','✓'],['inbox','Входящие','⇩'],['more','Ещё','⋯']];
 const MORE=[['content','Контент','✎'],['goals','Цели','★'],['ideas','Идеи','✦'],['pers','Личное','♡'],['dates','Важные даты','❋'],['set','Настройки','⚙︎']];
@@ -117,8 +117,8 @@ day(){const ds=TD(),w=isWork(ds),L=R.filter(r=>(r.type==='task'||r.type==='pers'
 const soon=R.filter(r=>r.type==='date'&&r.date&&dif(nxt(r),ds)>=0&&dif(nxt(r),ds)<=30).sort((a,b)=>dif(nxt(a),ds)-dif(nxt(b),ds)).concat(R.filter(r=>r.type==='task'&&r.date>ds&&dif(r.date,ds)<=7&&r.status!=='готово')).slice(0,5);
 return `<p class="eb">${new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p><div class="clock" id="clk">${new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})}</div><p class="sc">мой ритм</p><div class="card"><div class="ic">${w?'▣':'☾'}</div><div class="ct"><b>${w?'Рабочий день':'Выходной'}</b><small>${w?C.from+'–'+C.to:'фриланс до '+C.free+' ч · спорт '+C.sport+' ч'}</small></div></div><p class="rv">Обзор: утром ${C.mor} · вечером ${w?C.eveWork:C.eveOff}</p>${mn?`<h2>Главный приоритет</h2>${card(mn)}`:''}<h2>Сегодня</h2><div class="row"><input id="qa" placeholder="Новая задача на сегодня"><button class="btn d" onclick="qadd()">＋</button></div>${L.map(card).join('')||'<p class="em">На сегодня задач нет.</p>'}<h2>Ближайшее</h2>${soon.map(card).join('')||'<p class="em">Ближайших событий нет.</p>'}`},
 cal(){const y=MO.getFullYear(),m=MO.getMonth(),off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();let c='<i></i>'.repeat(off);
-for(let i=1;i<=n;i++){const ds=`${y}-${pad(m+1)}-${pad(i)}`;c+=`<button class="c${isWork(ds)?' w':''}${ds===TD()?' t':''}${ds===SEL?' s':''}" onclick="SEL='${ds}';render()">${i}${onDay(ds).length?'<b></b>':''}</button>`}
-return `<h1>Календарь</h1><div class="mh"><button class="btn" onclick="mo(-1)" aria-label="Назад">←</button><span>${MO.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})}</span><button class="btn" onclick="mo(1)" aria-label="Вперёд">→</button></div><div class="grid">${'пн вт ср чт пт сб вс'.split(' ').map(x=>`<em>${x}</em>`).join('')}${c}</div><p class="em"><span class="key"></span>рабочие дни по графику</p><h2>${fdl(SEL)} — ${isWork(SEL)?'рабочий день':'выходной'}</h2>${onDay(SEL).map(card).join('')||'<p class="em">В этот день записей нет. Чтобы перенести задачу, откройте её и смените дату.</p>'}<div class="act"><button class="btn d" onclick="form('task',{...DFL.task,date:SEL})">＋ Задача</button><button class="btn" onclick="form('date',{date:SEL,rep:'разово'})">＋ Важная дата</button></div>`},
+for(let i=1;i<=n;i++){const ds=`${y}-${pad(m+1)}-${pad(i)}`,w=isWork(ds);c+=`<button class="c${w?' w':''}${ds===TD()?' t':''}${ds===SEL?' s':''}" aria-label="${i}, ${w?'рабочий день':'выходной'}" aria-pressed="${ds===SEL}" onclick="SEL='${ds}';render()">${i}${onDay(ds).length?'<b></b>':''}</button>`}
+return `<h1>Календарь</h1><div class="mh"><button class="btn" onclick="mo(-1)" aria-label="Назад">←</button><span>${MO.toLocaleDateString('ru-RU',{month:'long',year:'numeric'})}</span><button class="btn" onclick="mo(1)" aria-label="Вперёд">→</button></div><div class="grid">${'пн вт ср чт пт сб вс'.split(' ').map(x=>`<em>${x}</em>`).join('')}${c}</div><p class="em"><span class="key"></span>Рабочие дни · график ${C.on}/${C.off} с ${esc(C.start.split('-').reverse().join('.'))}</p><button class="btn" onclick="go('set')">Настройки графика</button><h2>${fdl(SEL)} — ${isWork(SEL)?'рабочий день':'выходной'}</h2>${onDay(SEL).map(card).join('')||'<p class="em">В этот день записей нет. Чтобы перенести задачу, откройте её и смените дату.</p>'}<div class="act"><button class="btn d" onclick="form('task',{...DFL.task,date:SEL})">＋ Задача</button><button class="btn" onclick="form('date',{date:SEL,rep:'разово'})">＋ Важная дата</button></div>`},
 tasks(){const P=R.filter(r=>r.type==='project'),L=R.filter(r=>r.type==='task'&&(FP===''||r.project===FP||(FP==='-'&&!r.project))).sort((a,b)=>((a.status==='готово')-(b.status==='готово'))||((a.date||'9')<(b.date||'9')?-1:1));
 return `<h1>Задачи</h1>${bar([['','Все'],['-','Без проекта'],...P.map(p=>[p.id,esc(p.title)])],FP,'fp')}<div class="act"><button class="btn d" onclick="form('task',{...DFL.task,project:FP&&FP!=='-'?FP:''})">＋ Задача</button><button class="btn" onclick="form('project')">＋ Проект</button>${FP&&FP!=='-'?`<button class="btn" onclick="edit(FP)">Изменить проект</button>`:''}</div>${L.map(card).join('')||'<p class="em">Задач пока нет.</p>'}`},
 content(){const L=R.filter(r=>r.type==='content'&&(!FC||r.plat===FC)).sort((a,b)=>(a.date||'9')<(b.date||'9')?-1:1);
@@ -135,7 +135,13 @@ set(){return `<h1>Настройки</h1>`+SF.map(([k,l,t])=>`<label class="fl" 
 <h2>Пакет от Codex или ИИ</h2><p class="em">Попросите: «Сформируй пакет ritm-pack/1 с моими задачами». Вставьте результат, проверьте список и подтвердите. Пакет только добавляет новые записи, повторная загрузка не создаёт дубли.</p><textarea id="pk" rows="5" placeholder="Вставьте JSON-пакет"></textarea><div class="act"><button class="btn d" onclick="pv()">Проверить</button><button class="btn" onclick="$('#pk').value=PEX">Вставить пример</button></div><div id="pv"></div>
 <h2>Синхронизация</h2>${syView()}`}};
 VW.goals=VW.goals;
-const go=v=>{V=v;render();scrollTo(0,0)},mo=n=>{MO=new Date(MO.getFullYear(),MO.getMonth()+n,1);render()};
+const go=v=>{V=v;render();scrollTo(0,0)};
+function mo(n){
+  MO=new Date(MO.getFullYear(),MO.getMonth()+n,1);
+  const first=ymd(MO),today=TD();
+  SEL=today.slice(0,7)===first.slice(0,7)?today:first;
+  render();
+}
 const fp=v=>{FP=v;render()},fc=v=>{FC=v;render()},ps=v=>{PS=v;render()};
 function render(){$('#m').innerHTML=VW[V]();const A=NAV.map(n=>n[0]);$('#nv').innerHTML=NAV.map(([id,l,ic])=>`<button class="${(V===id||(id==='more'&&!A.includes(V)))?'on':''}" onclick="go('${id}')"><b>${ic}</b>${l}</button>`).join('')}
 async function ssv(){const n={};for(const[k,l,t]of SF){const v=$('#s_'+k).value;if(!v||(t==='number'&&(!(+v>0)||((k==='on'||k==='off')&&!Number.isInteger(+v)))))return msg('Проверьте поле: '+l);n[k]=t==='number'?+v:v}Object.assign(C,n);await saveCfg();msg('Настройки сохранены.')}

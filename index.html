@@ -49,6 +49,7 @@ nav button b{display:block;font-size:22px;font-weight:400}nav button.on{opacity:
 .c b{position:absolute;bottom:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--pink)}
 .key{display:inline-block;width:14px;height:14px;border-radius:5px;background:var(--deep);margin-right:6px;vertical-align:-2px}
 :focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+a.btn{text-decoration:none;display:inline-block} nav button{min-width:0;font-size:10px} .card label input[type=checkbox]{accent-color:var(--deep)}
 </style></head>
 <body><div id="app"><div class="top"><span class="logo">Мой ритм</span><button class="ic" onclick="srch()" aria-label="Поиск">⌕</button></div><p class="em" id="sy" style="margin:4px 0 0"></p><main id="m"></main></div>
 <button class="mic" onclick="mic()" aria-label="Голосовой ввод">🎤︎</button><nav id="nv"></nav><div id="ov" hidden onclick="if(event.target===this)cl()"></div>
@@ -62,6 +63,8 @@ const fdl=ds=>new Date(ds+'T00:00').toLocaleDateString('ru-RU',{day:'numeric',mo
 const dif=(a,b)=>Math.round((U(a)-U(b))/864e5);
 const CATS=['Работа','Фриланс','Личное','Дом','Здоровье','Контент'];
 const T={
+health:{n:'Дневник активности',ic:'♡',f:[['title','Название','t'],['date','Дата','d'],['dur','Минуты','n'],['knee','Колено','n'],['shoulder','Плечо','n'],['energy','Энергия','n'],['note','Заметка','a']]},
+healthvideo:{n:'Видео',ic:'▷',f:[['title','Название','t'],['url','HTTPS-ссылка','t'],['note','Описание','a']]},
 task:{n:'Задача',ic:'✓',f:[['title','Название','t'],['desc','Описание','a'],['date','Дата','d'],['time','Время','tm'],['dur','Длительность, минут','n'],['prio','Приоритет','s',['обычный','важный','главный']],['status','Статус','s',['к выполнению','в работе','готово']],['cat','Категория','s',CATS],['project','Проект','p']]},
 project:{n:'Проект',ic:'▣',f:[['title','Название','t'],['desc','Описание','a']]},
 content:{n:'Контент',ic:'✎',f:[['title','Тема','t'],['plat','Площадка','s',['Instagram','Telegram','YouTube']],['status','Статус','s',['Идея','В работе','Запланировано','Опубликовано']],['date','Плановая дата','d'],['note','Заметка или ссылка','a']]},
@@ -72,7 +75,7 @@ date:{n:'Важная дата',ic:'❋',f:[['title','Событие','t'],['dat
 inbox:{n:'Входящее',ic:'⇩',f:[['title','Запись или ссылка','t'],['note','Заметка','a']]}};
 const DEF={start:'2026-11-30',on:2,off:2,from:'09:00',to:'18:00',free:4,sport:1,mor:'08:00',eveOff:'21:00',eveWork:'21:00'};
 const SF=[['start','Первый рабочий день цикла','date'],['on','Рабочих дней подряд','number'],['off','Выходных подряд','number'],['from','Начало рабочего дня','time'],['to','Конец рабочего дня','time'],['free','Фриланс в выходной, часов','number'],['sport','Спорт, часов','number'],['mor','Утренний обзор','time'],['eveOff','Вечерний обзор в выходной','time'],['eveWork','Вечерний обзор в рабочий день','time']];
-const NAV=[['day','Мой день','☀︎'],['cal','Календарь','▦'],['tasks','Задачи','✓'],['inbox','Входящие','⇩'],['more','Ещё','⋯']];
+const NAV=[['health','Здоровье','♡'],['day','Мой день','☀︎'],['cal','Календарь','▦'],['tasks','Задачи','✓'],['inbox','Входящие','⇩'],['more','Ещё','⋯']];
 const MORE=[['content','Контент','✎'],['goals','Цели','★'],['ideas','Идеи','✦'],['pers','Личное','♡'],['dates','Важные даты','❋'],['set','Настройки','⚙︎']];
 let db,R=[],C={},V='day',FP='',FC='',PS='Личное',SEL=TD(),MO=new Date(),YES;MO.setDate(1);
 const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('moy-ritm-claude-pages',1);r.onupgradeneeded=()=>{r.result.createObjectStore('rec',{keyPath:'id'});r.result.createObjectStore('set',{keyPath:'k'})};r.onsuccess=()=>{db=r.result;ok()};r.onerror=()=>no(r.error)});
@@ -85,7 +88,7 @@ async function delRec(id){await tomb(id);await ld();render();sched()}
 async function saveCfg(){for(const k in C)await rq(st('set','readwrite').put({k,v:C[k]}))}
 const isWork=ds=>{const L=+C.on+ +C.off,n=dif(ds,C.start);return(((n%L)+L)%L)<+C.on};
 const nxt=r=>{if(r.rep==='ежегодно'){const y=new Date().getFullYear();let d=y+r.date.slice(4);if(d<TD())d=(y+1)+r.date.slice(4);return d}return r.date};
-const onDay=ds=>R.filter(r=>r.type!=='project'&&r.date&&(r.date===ds||(r.type==='date'&&r.rep==='ежегодно'&&r.date.slice(5)===ds.slice(5))));
+const onDay=ds=>R.filter(r=>r.type!=='project'&&r.type!=='health'&&r.date&&(r.date===ds||(r.type==='date'&&r.rep==='ежегодно'&&r.date.slice(5)===ds.slice(5))));
 function card(r){const t=T[r.type],chk=r.type==='task'||r.type==='pers',dn=r.status==='готово'||r.done===true,imp=r.prio==='главный'||r.prio==='важный';
 let sub=[r.time,fd(r.date),r.cat,r.plat,r.type==='content'&&r.status].filter(Boolean).join(' · ');
 if(r.type==='date'&&r.date){const n=dif(nxt(r),TD());sub=fd(r.date)+(r.rep==='ежегодно'?' · ежегодно':'')+' · '+(n<0?'прошло':n===0?'сегодня':'через '+n+' дн.')}
@@ -155,10 +158,31 @@ return `<h1>Личное</h1>${bar([['Личное','Личное'],['Покуп
 dates(){const L=R.filter(r=>r.type==='date'&&r.date).sort((a,b)=>(nxt(a)<nxt(b))?-1:1);return `<h1>Важные даты</h1><div class="act"><button class="btn d" onclick="openRecordForm('date',{rep:'ежегодно'})">＋ Дата</button></div>${L.map(card).join('')||'<p class="em">Дней рождения и годовщин пока нет.</p>'}`},
 inbox(){return `<h1>Входящие</h1><div class="row"><input id="qa" placeholder="Заметка, ссылка или идея"><button class="btn d" aria-label="Добавить во входящие" onclick="quickAdd('inbox')">＋</button></div><div id="quick-error" class="er" role="status"></div>`+(R.filter(r=>r.type==='inbox').map(r=>card(r)+`<div class="act"><button class="btn" onclick="conv('${r.id}','task',1)">в задачу</button><button class="btn" onclick="conv('${r.id}','idea',1)">в идеи</button><button class="btn" onclick="conv('${r.id}','content',1)">в контент</button><button class="btn" onclick="conv('${r.id}','pers',1)">в личное</button></div>`).join('')||'<p class="em">Входящих нет. Сюда можно сохранить всё без сортировки.</p>')},
 more(){return `<h1>Ещё</h1>`+MORE.map(([id,l,ic])=>`<div class="card" onclick="go('${id}')"><div class="ic">${ic}</div><div class="ct"><b>${l}</b></div></div>`).join('')},
-set(){return `<h1>Настройки</h1><p class="em">Версия 6</p>`+SF.map(([k,l,t])=>`<label class="fl" for="s_${k}">${l}</label><input id="s_${k}" type="${t}" value="${esc(C[k])}"${t==='number'?' step="any" inputmode="decimal"':''}>`).join('')+`<div class="act"><button class="btn d" onclick="ssv()">Сохранить настройки</button></div><p id="sm"></p>
+set(){return `<h1>Настройки</h1><p class="em">Версия 7</p>`+SF.map(([k,l,t])=>`<label class="fl" for="s_${k}">${l}</label><input id="s_${k}" type="${t}" value="${esc(C[k])}"${t==='number'?' step="any" inputmode="decimal"':''}>`).join('')+`<div class="act"><button class="btn d" onclick="ssv()">Сохранить настройки</button></div><p id="sm"></p>
 <h2>Резервная копия</h2><div class="act"><button class="btn d" onclick="exp()">Экспорт в JSON</button><label class="btn">Импорт из JSON<input type="file" accept=".json,application/json" hidden onchange="imp(this.files[0])"></label></div>
 <h2>Пакет от Codex или ИИ</h2><p class="em">Попросите: «Сформируй пакет ritm-pack/1 с моими задачами». Вставьте результат, проверьте список и подтвердите. Пакет только добавляет новые записи, повторная загрузка не создаёт дубли.</p><textarea id="pk" rows="5" placeholder="Вставьте JSON-пакет"></textarea><div class="act"><button class="btn d" onclick="pv()">Проверить</button><button class="btn" onclick="$('#pk').value=PEX">Вставить пример</button></div><div id="pv"></div>
 <h2>Синхронизация</h2>${syView()}`}};
+
+let HD='',HT='today',HP=7;
+const healthRows=()=>R.filter(r=>r.type==='health');
+const healthDate=()=>HD||TD();
+const healthPlan=d=>isWork(d)?5:35;
+const healthVideos=[
+ ['Зарядка сидя','5 минут','https://www.youtube.com/watch?v=221bECjkWn4'],
+ ['Укрепление ног','15 минут','https://www.youtube.com/watch?v=nMkxh1Alz2A'],
+ ['Гимнастика для ног на русском','По самочувствию','https://www.evdokimenko.ru/gimnastika-nogi/']
+];
+function healthTab(v){HT=v;render()}
+function healthPick(v){HD=v;render()}
+function healthPeriod(v){HP=+v;render()}
+function healthLink(u){try{const x=new URL(u);return x.protocol==='https:'?x.href:''}catch{return ''}}
+function healthVideoCards(){return [...healthVideos,...R.filter(r=>r.type==='healthvideo').map(r=>[r.title,r.note||'',r.url,r.id])].map(([t,n,u,id])=>{const link=healthLink(u);return '<div class="card col"><div class="ct"><b>'+esc(t)+'</b><small>'+esc(n)+'</small></div><div class="act">'+(link?'<a class="btn d" target="_blank" rel="noopener noreferrer" href="'+esc(link)+'">Смотреть видео</a>':'')+(id?'<button class="btn" onclick="edit(\''+id+'\')">Изменить</button>':'')+'</div></div>'}).join('')}
+function healthScale(id,label,val){return '<label class="fl" for="'+id+'">'+label+'</label><select id="'+id+'"><option value="">Не отмечено</option>'+Array.from({length:11},(_,i)=>'<option value="'+i+'"'+(val!==''&&val!=null&&+val===i?' selected':'')+'>'+i+'</option>').join('')+'</select>'}
+function healthLog(){const d=healthDate(),r=healthRows().find(x=>x.date===d)||{};return `<label class="fl" for="hd">Дата</label><input id="hd" type="date" max="${TD()}" value="${esc(d)}" onchange="healthPick(this.value)"><div class="card col"><b>${isWork(d)?'Рабочий день':'Выходной'} · план ${healthPlan(d)} мин</b><label class="fl"><input style="width:auto" id="hm" type="checkbox" ${r.morning?'checked':''}> Зарядка выполнена</label><label class="fl"><input style="width:auto" id="hw" type="checkbox" ${r.workout?'checked':''}> Тренировка выполнена</label><label class="fl" for="hmin">Фактические минуты (всего)</label><input id="hmin" type="number" min="0" max="1440" step="1" value="${esc(r.dur??0)}">${healthScale('hk','Колено: боль 0–10',r.knee)}${healthScale('hs','Плечо: боль 0–10',r.shoulder)}${healthScale('he','Энергия: 0–10',r.energy)}<label class="fl" for="hn">Самочувствие и заметки</label><textarea id="hn" rows="3">${esc(r.note||'')}</textarea><div class="act"><button class="btn d" id="hSave" onclick="healthSave()">Сохранить день</button></div><p id="herr" role="status"></p></div>`}
+async function healthSave(){const d=healthDate(),b=$('#hSave'),e=$('#herr'),dur=Number($('#hmin').value);if(!safeDay(d)||d>TD()||!Number.isInteger(dur)||dur<0||dur>1440){e.textContent='Проверьте дату и минуты.';return}if(b.disabled)return;b.disabled=true;const old=healthRows().find(x=>x.date===d)||ALL.find(x=>x.id==='health:'+d)||{};const scale=id=>$(id).value===''?'':Number($(id).value);try{await saveRec({...old,id:old.id||'health:'+d,type:'health',title:'Дневник активности',date:d,deleted:false,morning:$('#hm').checked,workout:$('#hw').checked,dur,knee:scale('#hk'),shoulder:scale('#hs'),energy:scale('#he'),note:$('#hn').value});$('#herr').textContent='Сохранено.'}catch{b.disabled=false;e.textContent='Не удалось сохранить.'}}
+function healthStats(){const a=healthRows().filter(r=>dif(TD(),r.date)>=0&&dif(TD(),r.date)<HP).sort((a,b)=>b.date.localeCompare(a.date));const total=a.reduce((s,r)=>s+(+r.dur||0),0);return bar([['7','7 дней'],['30','30 дней']],String(HP),'healthPeriod')+`<div class="card col"><b>Зарядок: ${a.filter(r=>r.morning).length} · тренировок: ${a.filter(r=>r.workout).length}</b><p>Минут активности: ${total}</p><p>Дней с записями: ${a.length}</p></div>`+a.map(r=>`<div class="card col"><b>${fd(r.date)} · ${r.dur||0} мин</b><p class="em">Колено: ${r.knee??'—'} · плечо: ${r.shoulder??'—'} · энергия: ${r.energy??'—'}</p><p>${esc(r.note||'')}</p><button class="btn" onclick="HD='${r.date}';healthTab('log')">Изменить</button></div>`).join('')}
+VW.health=()=>'<h1>Здоровье</h1>'+bar([['today','Сегодня'],['videos','Видеотека'],['log','Трекер и самочувствие'],['stats','Статистика']],HT,'healthTab')+(HT==='videos'?'<p class="em">Подборка: проверяйте доступность и пригодность каждого видео перед занятием.</p>'+healthVideoCards()+'<button class="btn d" onclick="openRecordForm(\'healthvideo\')">＋ Добавить видео</button>':HT==='log'?healthLog():HT==='stats'?healthStats():`<div class="card col"><b>${isWork(TD())?'Рабочий день':'Выходной'}</b><p>Утренняя зарядка — 5 минут.</p>${isWork(TD())?'':'<p>09:00 — мягкая тренировка: сначала 10–15 минут, постепенно до 30.</p>'}<div class="act"><a class="btn d" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=221bECjkWn4">Открыть зарядку</a>${isWork(TD())?'':'<a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.youtube.com/watch?v=nMkxh1Alz2A">Открыть тренировку</a>'}<button class="btn" onclick="HD=TD();healthTab('log')">Отметить занятие</button></div></div><p class="em">Занимайтесь без усиления боли. При боли или отёке остановитесь. При ограничениях согласуйте упражнения со специалистом.</p>`);
+
 VW.goals=VW.goals;
 const go=v=>{V=v;render();scrollTo(0,0)};
 function mo(n){
